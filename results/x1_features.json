@@ -165,11 +165,11 @@
   "d_model_independence": [
     {
       "d_model": 32,
-      "residual": 0.7757070167184221
+      "residual": 0.7757070167184225
     },
     {
       "d_model": 64,
-      "residual": 0.7786074827713775
+      "residual": 0.7786074827713776
     },
     {
       "d_model": 128,
@@ -177,7 +177,33 @@
     },
     {
       "d_model": 256,
-      "residual": 0.7773601807735284
+      "residual": 0.7773601807735282
+    }
+  ],
+  "english_only": [
+    {
+      "name": "bytepos_dp16",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 743,
+      "slot_utilisation": 0.181396484375,
+      "atoms_per_token": 5.595458984375,
+      "nnz": 45838,
+      "rank": 710,
+      "fit_residual": 0.9556830427108143,
+      "corpus": "english_only"
+    },
+    {
+      "name": "ngram3-6_B4096_k2",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 4096,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 28.489990234375,
+      "nnz": 233390,
+      "rank": 3488,
+      "fit_residual": 0.7577722283113838,
+      "corpus": "english_only"
     }
   ]
 }

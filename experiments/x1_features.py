@@ -95,14 +95,42 @@ def main():
         dm_rows.append({"d_model": dm, "residual": r})
         print(f"  {dm:>9}{r:>20.4f}")
     print("  -> identical across a 8x change in d_model. Expressiveness depends on")
-    print("     rank(K) <= min(B, V), so B is chosen against the VOCABULARY.")
+    print("     rank(F) <= min(B, V), so B is chosen against the VOCABULARY.")
     print("     (The paper's Section 7 asks whether D must grow with d_model. Wrong axis.)")
+
+    print("\n" + "=" * 78)
+    print("English-only vocabulary: the case kinder to neither scheme's story")
+    print("=" * 78)
+    # Multilingual text has more byte diversity, so it fills MORE (byte, position)
+    # combinations -- i.e. the mixed corpus flatters the published codec.  Reporting the
+    # English-only figure keeps that honest, and it has to be recorded to be checkable.
+    eng = ROOT / "data" / "english.txt"
+    eng_rows = []
+    if eng.exists():
+        etr, _, etb, eV, _ = build_dataset(str(eng), 8192,
+                                           str(ROOT / "data/cache_english"))
+        efreq = np.bincount(etr.astype(np.int64), minlength=eV).astype(float)
+        fe = bytepos_features(etb, pos_dim=16)
+        de = fe.diagnostics(); de["corpus"] = "english_only"; eng_rows.append(de)
+        fn = NgramFeaturizer(B=4096, widths=(3, 6), n_hashes=2,
+                             dedicated_frac=0.5).fit_transform(etb, efreq)
+        dn = fn.diagnostics(); dn["corpus"] = "english_only"; eng_rows.append(dn)
+        print(f"  {'scheme':<30}{'B':>7}{'used':>7}{'util':>8}{'rank':>7}")
+        print("  " + "-" * 59)
+        for d, name in ((de, "byte-position pos_dim=16"), (dn, "n-gram 3-6 k=2 half-ded")):
+            print(f"  {name:<30}{d['B']:>7}{d['used_slots']:>7}"
+                  f"{d['slot_utilisation']:>8.1%}{d['rank']:>7}")
+        print("  -> compare with the mixed-corpus rows above: English-only occupies FEWER")
+        print("     (byte, position) slots, so the mixed corpus is the codec's better case.")
+    else:
+        print("  data/english.txt absent -- skipped")
 
     out = ROOT / "results" / "x1_features.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"V": V, "schemes": rows,
                                "occupancy_pos16": occ.tolist(),
-                               "d_model_independence": dm_rows}, indent=2))
+                               "d_model_independence": dm_rows,
+                               "english_only": eng_rows}, indent=2))
     print(f"\nwrote {out}")
 
 

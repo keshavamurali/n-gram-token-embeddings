@@ -243,7 +243,7 @@ class NgramFeaturizer:
         """
         Feature slots for an arbitrary string, in or out of vocabulary.
 
-        Costs ~86 microseconds for a 11-character string (34 blake2b calls), so
+        Costs ~78 microseconds for an 11-character string (34 blake2b calls), so
         embedding novel text at inference is free in practice.
         """
         gs = ngrams_of(s, *self.widths, whole=self.whole_token,

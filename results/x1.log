@@ -37,7 +37,17 @@ Does the right B depend on d_model?  (it does not)
         128              0.7769
         256              0.7774
   -> identical across a 8x change in d_model. Expressiveness depends on
-     rank(K) <= min(B, V), so B is chosen against the VOCABULARY.
+     rank(F) <= min(B, V), so B is chosen against the VOCABULARY.
      (The paper's Section 7 asks whether D must grow with d_model. Wrong axis.)
 
-wrote /home/claude/verify/results/x1_features.json
+==============================================================================
+English-only vocabulary: the case kinder to neither scheme's story
+==============================================================================
+  scheme                              B   used    util   rank
+  -----------------------------------------------------------
+  byte-position pos_dim=16         4096    743   18.1%    710
+  n-gram 3-6 k=2 half-ded          4096   4096  100.0%   3488
+  -> compare with the mixed-corpus rows above: English-only occupies FEWER
+     (byte, position) slots, so the mixed corpus is the codec's better case.
+
+wrote /home/claude/v3/results/x1_features.json

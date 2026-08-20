@@ -34,8 +34,8 @@ sparse-matmul machinery:
 | `run` vs ` run` (same word) | **0.00** | 0.50 |
 | `nation` vs `creation` | **0.00** | 0.56 |
 | `compute` vs `commute` (unrelated) | **0.86** | 0.32 |
-| English separation | **−0.004** | +0.361 |
-| Code separation | **−0.117** | +0.275 |
+| English separation (n-grams 3–6 / + identifier split) | **−0.004** | +0.303 / +0.361 |
+| Code separation (n-grams 3–6 / + identifier split) | **−0.117** | +0.080 / +0.275 |
 | truncation | Tamil plurals overflow at 32 bytes | none |
 | z-norm rank-1 correction needed | yes (a silent-bug hazard) | no |
 
@@ -60,6 +60,32 @@ using **half** its parameters. That is the load-bearing prediction, confirmed.
 
 At the other end, `ngram_tied` B=8192 slightly *beats* a full tied BPE table at matched
 parameter count (2.994 vs 2.976 — within about one seed-sigma, so call it a tie).
+
+---
+
+## 0. Notation
+
+Every symbol used below, defined once. `atom` and `B` carry most of the argument.
+
+| symbol | meaning | here |
+|---|---|---|
+| `\|V\|` | **vocabulary size** — distinct tokens the tokenizer can emit | 8,192 |
+| `d_model` | **model width** — length of every hidden vector | 192 |
+| `E` | **embedding matrix**, `(\|V\|, d_model)`. Row *v* is token *v*'s vector. Normally stored; here computed | (8192, 192) |
+| **atom** | **one indivisible surface feature of a token, and the unit of parameter sharing.** Two tokens sharing an atom share the parameters behind it. The paper's atom is a *(byte value, position)* pair; this work's is a *character substring*. Choosing the atom is the whole design decision | 27 for `' teacher'` |
+| **slot**, `B` | **a slot is one addressable feature position; `B` is how many exist.** Atoms map into slots, and since atoms outnumber slots several share one. `B` sets the parameter saving | `B` = 4,096 |
+| `f_v` | **feature vector** of token *v*: length-`B`, marking occupied slots. Sparse | 44 non-zeros for id 7635 |
+| `F` | **feature matrix** `(\|V\|, B)` stacking every `f_v`. Fixed at startup, never learned | (8192, 4096) |
+| `W_proj` | **the learned projection** `(B, d_model)`. Row *s* is slot *s*'s contribution. The *only* learned tensor in the embedding and output layers | (4096, 192) = 786,432 |
+| `α_v` | **per-token scale** `1/√\|slots(v)\|`, so long tokens don't get larger embeddings for being long | 0.1508 for id 7635 |
+| `β_v` | **offset coefficient**, non-zero only for the paper's z-normalised codec. Identically zero here | 0 |
+| `k` | **hashes per atom** — an atom without a dedicated slot is written to `k` hashed slots | 2 |
+| **tying** | using one matrix for both input embedding and output logits | §4 |
+| `rank(F)` | **capacity** — dimension of the space of vocabulary-scoring functions realisable. A stored table has rank `\|V\|` | 3,246 vs 943 |
+| **nats** | cross-entropy in natural-log units; perplexity = `e^loss`. A 0.19-nat gap is a 1.21× perplexity ratio | — |
+
+`E[v] = α_v · Σ_{s ∈ slots(v)} W_proj[s]` — the whole mechanism in one line. `WALKTHROUGH.md`
+traces it end to end on a real sentence.
 
 ---
 
@@ -283,7 +309,7 @@ Training settles it in favour of collision-protection:
 any single proxy — including the one this repo leans on most.
 
 **`B` scales with vocabulary, not `d_model`.** Fit residual is *identical* across a 8×
-change in `d_model`, because expressiveness depends on `rank(K) ≤ min(B, V)`. The paper's
+change in `d_model`, because expressiveness depends on `rank(F) ≤ min(B, V)`. The paper's
 §7 asks whether `D` must grow with `d_model`; that is the wrong axis, and it's measurable.
 
 **Optional identifier splitting.** Code was the one domain where every surface encoder
@@ -371,11 +397,11 @@ Costs, measured at `V=131072, d_model=4096`:
 | per training step overhead | **0.005%** at production shape (amortises over the batch) |
 | batch-1 decode, B=8192 | analytic **14.5×** MACs / 13.2× weight bytes; measured **6.0–8.2×** |
 | batch-1 decode, B=32768 | analytic 3.9× MACs / 3.8× weight bytes; measured 2.0–3.2× |
-| featurising an unseen string | 91 µs |
+| featurising an unseen string | 78 µs |
 
 **Treat the analytic ratios as the figure and the wall-clock as indicative.** Running the
-same benchmark three times on this 2-core box gave 5.1×, 8.2× and 6.0× at B=8192 purely
-from background load. The analytic ratio is deterministic; the milliseconds are not, and a
+same benchmark four times on this 2-core box gave 5.1×, 8.2×, 6.0× and 6.4× at B=8192
+purely from background load — a 1.6× spread across identical runs of identical code. The analytic ratio is deterministic; the milliseconds are not, and a
 single measured number would have been misleading. Measured speedup also falls short of
 analytic because the gather is memory-bound rather than FLOP-bound.
 
@@ -389,12 +415,15 @@ analytically.
 
 | script | question | runtime |
 |---|---|---|
+| `x0_build_data.py` | **Run first:** build the corpus and BPE cache | ~1 min |
 | `x1_features.py` | How much capacity does each feature space actually have? | ~5 min |
 | `x2_domains.py` | Does it work on English, Indic, code, math? | seconds |
 | `x3_integrity.py` | Determinism, collisions, exactness of the fast path | ~3 min |
 | `x4_cost.py` | Where does the compute go? | ~2 min |
 | `x5_train.py` | Controlled sweep over arms and `B` | ~90 min (CPU) |
 | `x6_report.py` | Roll everything into `report.html` | seconds |
+| `tests/test_ngfeat.py` | 22 correctness tests | ~4 min |
+| `verify.py` | Recheck every central claim against `results/expected.json` | ~5 min |
 
 Six arms, identical bodies / data / batch order / schedule:
 
@@ -430,6 +459,10 @@ tests/
 results/
   expected.json      reference values verify.py checks against
   x*.json, x*.log    recorded outputs of each experiment
+data/                corpus + tokenizer cache. NOT in git (31 MB, and
+                     x0_build_data.py rebuilds it bit-identically)
+requirements.txt      loose bounds the code needs
+requirements-lock.txt exact versions the recorded results came from
 verify.py         recompute the central claims and check them (see Reproducing)
 trace_example.py  the WALKTHROUGH.md trace, runnable
 init_git.sh       initialise a local git repo and make the first commit
@@ -542,10 +575,18 @@ reshapes the projection and destroys the isometry sparse recovery depends on (me
 elsewhere: exact byte recovery collapses from 100% to ~13% within a few hundred steps).
 
 **Which corpus each number comes from.** Feature-space figures in the tables above are
-measured on this repo's mixed multilingual corpus. The English-only figures
-(743/4096 slots, rank 710) are *lower* — multilingual text has more byte diversity, which
-fills more `(byte, position)` combinations and is therefore **kinder** to the paper's
-codec. Reported both ways rather than picking the flattering one.
+measured on this repo's mixed multilingual corpus. English-only is *worse* for the codec —
+multilingual text has more byte diversity, so it fills more `(byte, position)` combinations
+and is therefore the **kinder** case for the published scheme. Both are recorded in
+`results/x1_features.json` (`english_only`), so neither has to be taken on trust:
+
+| corpus | byte-position used / rank | n-gram B=4096 rank | advantage |
+|---|---|---|---|
+| mixed multilingual (used above) | 982 / 4096 → rank 943 | 3246 | 3.4× |
+| English-only | **743 / 4096 (18.1%) → rank 710** | 3488 | **4.9×** |
+
+The headline figures quote the *mixed* corpus throughout — the case least flattering to this
+work's own argument.
 
 **One ablation not run.** No configuration here carries the low-rank per-token residual
 that `TiedHead` supports, which is known to recover most of the cost of a generated output
@@ -561,8 +602,8 @@ and it held (0.191 nats at identical parameter count).
 
 ## 8. What is claimed, precisely
 
-1. **The paper's feature space is nearly empty** — 24% slot utilisation on this corpus,
-   18% on English-only — and this, not byte-level encoding per se, is what makes a tied
+1. **The paper's feature space is nearly empty** — 24% slot utilisation on this mixed
+   corpus, 18.1% on English-only (both recorded in `results/x1_features.json`) — and this, not byte-level encoding per se, is what makes a tied
    head expensive.
 2. **Hashed character n-grams fix it at equal storage.** At identical parameter count they
    train to 0.19 nats lower validation loss, and they fix the leading-space,
