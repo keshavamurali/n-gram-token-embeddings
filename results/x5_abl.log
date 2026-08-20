@@ -1,0 +1,17 @@
+=== ngram_tied B=4096 seed 0 ===
+/home/claude/verify/ngfeat/features.py:82: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:816.)
+  S = torch.sparse_coo_tensor(torch.stack([r, c]), v, (self.V, self.B), dtype=dtype)
+/home/claude/verify/ngfeat/features.py:83: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  return S.coalesce().to_sparse_csr()
+  [ngram_tied B=4096 s0]     0  train 9.0255  val 9.0274  (2s)
+  [ngram_tied B=4096 s0]   100  train 5.8443  val 4.8717  (54s)
+  [ngram_tied B=4096 s0]   200  train 4.4767  val 3.6722  (105s)
+  [ngram_tied B=4096 s0]   300  train 3.6937  val 3.6151  (156s)
+  [ngram_tied B=4096 s0]   400  train 3.8307  val 3.4081  (206s)
+  [ngram_tied B=4096 s0]   500  train 3.2623  val 3.3561  (256s)
+  [ngram_tied B=4096 s0]   600  train 3.7038  val 3.3220  (306s)
+  [ngram_tied B=4096 s0]   700  train 2.0237  val 3.4779  (356s)
+  [ngram_tied B=4096 s0]   799  train 3.2023  val 3.1521  (407s)
+  -> val 3.1307  ppl 22.9  io_params 794,625
+
+wrote results/x5_ablation.json

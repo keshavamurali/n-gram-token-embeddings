@@ -1,0 +1,44 @@
+{
+  "_comment": "Reference values for verify.py. Structural entries are exact; val_loss entries carry val_loss_tol (nats) because training is not bitwise reproducible across PyTorch versions or thread counts.",
+  "vocab_size": 8192,
+  "d_model": 192,
+  "train_ids": 2560861,
+  "val_ids": 350443,
+  "stable_hash": {
+    "the": 6834963867258796590,
+    " teacher": 10387021469743565498,
+    "run": 18107581335161176981
+  },
+  "bytepos_dp16": {
+    "used": 982,
+    "rank": 943
+  },
+  "ngram_B4096": {
+    "B": 4096,
+    "dedicated_frac": 0.5,
+    "used": 4096,
+    "rank": 3246,
+    "atoms_per_token": 27.079833984375
+  },
+  "ngram_B8192": {
+    "B": 8192,
+    "dedicated_frac": 0.5,
+    "used": 8192,
+    "rank": 6394,
+    "atoms_per_token": 25.550537109375
+  },
+  "trace_token_id": 7635,
+  "trace_slots": 44,
+  "val_loss_tol": 0.05,
+  "val_loss": {
+    "bpe_tied": 2.976,
+    "bpe_untied": 2.7752,
+    "bytepos_tied": 3.2467,
+    "bytepos_untied (V1)": 2.9121,
+    "ngram_tied B=2048": 3.2085,
+    "ngram_tied B=4096": 3.0552,
+    "ngram_tied B=8192": 2.9936
+  },
+  "val_loss_ablation_uniform": 3.1307,
+  "_val_loss_note": "Means over 2 seeds. A clean-room rebuild on the same environment reproduced all 14 runs to within 0.0026 nats (12 of 14 exactly), so the 0.05 tolerance is headroom for a different PyTorch build or thread count, not for observed noise here."
+}

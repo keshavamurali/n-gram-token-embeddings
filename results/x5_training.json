@@ -1,0 +1,956 @@
+{
+  "runs": [
+    {
+      "label": "bpe_tied",
+      "arm": "bpe_tied",
+      "seed": 0,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 1572864,
+        "output_side": 0,
+        "io_total": 1572864,
+        "total_trainable": 3380928,
+        "B": null,
+        "atoms_per_token": null
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.06731128692627,
+          "val_loss": 9.042485523223878
+        },
+        {
+          "step": 100,
+          "train_loss": 5.903013706207275,
+          "val_loss": 5.295983505249024
+        },
+        {
+          "step": 200,
+          "train_loss": 4.617645740509033,
+          "val_loss": 3.914047694206238
+        },
+        {
+          "step": 300,
+          "train_loss": 3.7285826206207275,
+          "val_loss": 3.5362203121185303
+        },
+        {
+          "step": 400,
+          "train_loss": 3.608954429626465,
+          "val_loss": 3.27526798248291
+        },
+        {
+          "step": 500,
+          "train_loss": 3.122178554534912,
+          "val_loss": 3.2243842124938964
+        },
+        {
+          "step": 600,
+          "train_loss": 3.473635196685791,
+          "val_loss": 3.1332064390182497
+        },
+        {
+          "step": 700,
+          "train_loss": 1.8397715091705322,
+          "val_loss": 3.2907225608825685
+        },
+        {
+          "step": 799,
+          "train_loss": 2.9839351177215576,
+          "val_loss": 2.9442384481430053
+        }
+      ],
+      "final_val_loss": 2.9495762795209886,
+      "final_val_ppl": 19.09785985925607,
+      "wall_seconds": 542.470388174057,
+      "steps": 800,
+      "feature_name": "nn.Embedding",
+      "atoms_per_token": null
+    },
+    {
+      "label": "bpe_untied",
+      "arm": "bpe_untied",
+      "seed": 0,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 1572864,
+        "output_side": 1572864,
+        "io_total": 3145728,
+        "total_trainable": 4953792,
+        "B": null,
+        "atoms_per_token": null
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.063907623291016,
+          "val_loss": 9.051983642578126
+        },
+        {
+          "step": 100,
+          "train_loss": 5.846897602081299,
+          "val_loss": 5.067786073684692
+        },
+        {
+          "step": 200,
+          "train_loss": 4.1996941566467285,
+          "val_loss": 3.4061506032943725
+        },
+        {
+          "step": 300,
+          "train_loss": 3.5264198780059814,
+          "val_loss": 3.2959137678146364
+        },
+        {
+          "step": 400,
+          "train_loss": 3.425410270690918,
+          "val_loss": 3.106449031829834
+        },
+        {
+          "step": 500,
+          "train_loss": 2.9288201332092285,
+          "val_loss": 3.0256205081939695
+        },
+        {
+          "step": 600,
+          "train_loss": 3.2594146728515625,
+          "val_loss": 2.977037763595581
+        },
+        {
+          "step": 700,
+          "train_loss": 1.5979185104370117,
+          "val_loss": 3.085829162597656
+        },
+        {
+          "step": 799,
+          "train_loss": 2.7631402015686035,
+          "val_loss": 2.7595186471939086
+        }
+      ],
+      "final_val_loss": 2.7593456536531447,
+      "final_val_ppl": 15.789507760511256,
+      "wall_seconds": 340.3896391391754,
+      "steps": 800,
+      "feature_name": "nn.Embedding",
+      "atoms_per_token": null
+    },
+    {
+      "label": "bytepos_untied (V1)",
+      "arm": "bytepos_untied",
+      "seed": 0,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 786432,
+        "output_side": 1572864,
+        "io_total": 2359296,
+        "total_trainable": 4167360,
+        "B": 4096,
+        "atoms_per_token": 5.5701904296875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.075313568115234,
+          "val_loss": 9.06767292022705
+        },
+        {
+          "step": 100,
+          "train_loss": 5.061911582946777,
+          "val_loss": 3.805459904670715
+        },
+        {
+          "step": 200,
+          "train_loss": 3.917574882507324,
+          "val_loss": 3.1006608486175535
+        },
+        {
+          "step": 300,
+          "train_loss": 3.4424524307250977,
+          "val_loss": 3.2289968490600587
+        },
+        {
+          "step": 400,
+          "train_loss": 3.4491238594055176,
+          "val_loss": 3.143445587158203
+        },
+        {
+          "step": 500,
+          "train_loss": 3.021682024002075,
+          "val_loss": 3.12998514175415
+        },
+        {
+          "step": 600,
+          "train_loss": 3.327899217605591,
+          "val_loss": 3.076326870918274
+        },
+        {
+          "step": 700,
+          "train_loss": 1.8735193014144897,
+          "val_loss": 3.2270752429962157
+        },
+        {
+          "step": 799,
+          "train_loss": 2.9629838466644287,
+          "val_loss": 2.928578591346741
+        }
+      ],
+      "final_val_loss": 2.917740684747696,
+      "final_val_ppl": 18.499444132624422,
+      "wall_seconds": 348.219393491745,
+      "steps": 800,
+      "feature_name": "bytepos_dp16",
+      "atoms_per_token": 5.5701904296875
+    },
+    {
+      "label": "bytepos_tied",
+      "arm": "bytepos_tied",
+      "seed": 0,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 786432,
+        "output_side": 8193,
+        "io_total": 794625,
+        "total_trainable": 2602689,
+        "B": 4096,
+        "atoms_per_token": 5.5701904296875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 8.649136543273926,
+          "val_loss": 8.809019565582275
+        },
+        {
+          "step": 100,
+          "train_loss": 5.643593788146973,
+          "val_loss": 4.117520713806153
+        },
+        {
+          "step": 200,
+          "train_loss": 4.368212699890137,
+          "val_loss": 3.4711365938186645
+        },
+        {
+          "step": 300,
+          "train_loss": 3.7684686183929443,
+          "val_loss": 3.635928249359131
+        },
+        {
+          "step": 400,
+          "train_loss": 3.9929285049438477,
+          "val_loss": 3.487789177894592
+        },
+        {
+          "step": 500,
+          "train_loss": 3.4032909870147705,
+          "val_loss": 3.466482138633728
+        },
+        {
+          "step": 600,
+          "train_loss": 3.8358333110809326,
+          "val_loss": 3.439679479598999
+        },
+        {
+          "step": 700,
+          "train_loss": 2.102787971496582,
+          "val_loss": 3.5814820528030396
+        },
+        {
+          "step": 799,
+          "train_loss": 3.3537073135375977,
+          "val_loss": 3.2799890518188475
+        }
+      ],
+      "final_val_loss": 3.245625078678131,
+      "final_val_ppl": 25.67775566239074,
+      "wall_seconds": 388.3227663040161,
+      "steps": 800,
+      "feature_name": "bytepos_dp16",
+      "atoms_per_token": 5.5701904296875
+    },
+    {
+      "label": "ngram_tied B=2048",
+      "arm": "ngram_tied",
+      "seed": 0,
+      "B": 2048,
+      "params": {
+        "body": 1808064,
+        "input_side": 393216,
+        "output_side": 8193,
+        "io_total": 401409,
+        "total_trainable": 2209473,
+        "B": 2048,
+        "atoms_per_token": 27.37890625
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.045085906982422,
+          "val_loss": 9.034279918670654
+        },
+        {
+          "step": 100,
+          "train_loss": 5.989114284515381,
+          "val_loss": 5.10419979095459
+        },
+        {
+          "step": 200,
+          "train_loss": 4.61659049987793,
+          "val_loss": 3.793932795524597
+        },
+        {
+          "step": 300,
+          "train_loss": 3.7628695964813232,
+          "val_loss": 3.706238603591919
+        },
+        {
+          "step": 400,
+          "train_loss": 3.931370735168457,
+          "val_loss": 3.477926516532898
+        },
+        {
+          "step": 500,
+          "train_loss": 3.3282594680786133,
+          "val_loss": 3.4283756971359254
+        },
+        {
+          "step": 600,
+          "train_loss": 3.7840631008148193,
+          "val_loss": 3.3772491931915285
+        },
+        {
+          "step": 700,
+          "train_loss": 2.0659737586975098,
+          "val_loss": 3.5460706472396852
+        },
+        {
+          "step": 799,
+          "train_loss": 3.2432808876037598,
+          "val_loss": 3.206942653656006
+        }
+      ],
+      "final_val_loss": 3.1927262872457502,
+      "final_val_ppl": 24.354735018730835,
+      "wall_seconds": 406.22759342193604,
+      "steps": 800,
+      "feature_name": "ngram3-6_B2048_k2",
+      "atoms_per_token": 27.37890625
+    },
+    {
+      "label": "ngram_tied B=4096",
+      "arm": "ngram_tied",
+      "seed": 0,
+      "B": 4096,
+      "params": {
+        "body": 1808064,
+        "input_side": 786432,
+        "output_side": 8193,
+        "io_total": 794625,
+        "total_trainable": 2602689,
+        "B": 4096,
+        "atoms_per_token": 26.5897216796875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.025740623474121,
+          "val_loss": 9.009911155700683
+        },
+        {
+          "step": 100,
+          "train_loss": 5.8759870529174805,
+          "val_loss": 4.999755239486694
+        },
+        {
+          "step": 200,
+          "train_loss": 4.477743148803711,
+          "val_loss": 3.7007567167282103
+        },
+        {
+          "step": 300,
+          "train_loss": 3.7176153659820557,
+          "val_loss": 3.629537343978882
+        },
+        {
+          "step": 400,
+          "train_loss": 3.829728126525879,
+          "val_loss": 3.4047732591629027
+        },
+        {
+          "step": 500,
+          "train_loss": 3.2623372077941895,
+          "val_loss": 3.3440314054489138
+        },
+        {
+          "step": 600,
+          "train_loss": 3.675182342529297,
+          "val_loss": 3.2833494186401366
+        },
+        {
+          "step": 700,
+          "train_loss": 1.9019726514816284,
+          "val_loss": 3.42199125289917
+        },
+        {
+          "step": 799,
+          "train_loss": 3.092376947402954,
+          "val_loss": 3.0737609386444094
+        }
+      ],
+      "final_val_loss": 3.0632340401411056,
+      "final_val_ppl": 21.396642990958455,
+      "wall_seconds": 409.3516080379486,
+      "steps": 800,
+      "feature_name": "ngram3-6_B4096_k2",
+      "atoms_per_token": 26.5897216796875
+    },
+    {
+      "label": "ngram_tied B=8192",
+      "arm": "ngram_tied",
+      "seed": 0,
+      "B": 8192,
+      "params": {
+        "body": 1808064,
+        "input_side": 1572864,
+        "output_side": 8193,
+        "io_total": 1581057,
+        "total_trainable": 3389121,
+        "B": 8192,
+        "atoms_per_token": 25.11279296875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.061405181884766,
+          "val_loss": 9.050819396972656
+        },
+        {
+          "step": 100,
+          "train_loss": 5.781534194946289,
+          "val_loss": 4.9078387260437015
+        },
+        {
+          "step": 200,
+          "train_loss": 4.443349361419678,
+          "val_loss": 3.6638217210769652
+        },
+        {
+          "step": 300,
+          "train_loss": 3.6867740154266357,
+          "val_loss": 3.5673270225524902
+        },
+        {
+          "step": 400,
+          "train_loss": 3.7590534687042236,
+          "val_loss": 3.3543347120285034
+        },
+        {
+          "step": 500,
+          "train_loss": 3.1995506286621094,
+          "val_loss": 3.271220016479492
+        },
+        {
+          "step": 600,
+          "train_loss": 3.5663747787475586,
+          "val_loss": 3.2154171466827393
+        },
+        {
+          "step": 700,
+          "train_loss": 1.8485156297683716,
+          "val_loss": 3.336195731163025
+        },
+        {
+          "step": 799,
+          "train_loss": 3.017390251159668,
+          "val_loss": 3.004511857032776
+        }
+      ],
+      "final_val_loss": 2.9873036473989485,
+      "final_val_ppl": 19.83213590253893,
+      "wall_seconds": 411.26311135292053,
+      "steps": 800,
+      "feature_name": "ngram3-6_B8192_k2",
+      "atoms_per_token": 25.11279296875
+    },
+    {
+      "label": "bpe_tied",
+      "arm": "bpe_tied",
+      "seed": 1,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 1572864,
+        "output_side": 0,
+        "io_total": 1572864,
+        "total_trainable": 3380928,
+        "B": null,
+        "atoms_per_token": null
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.04238510131836,
+          "val_loss": 9.03968105316162
+        },
+        {
+          "step": 100,
+          "train_loss": 5.763804912567139,
+          "val_loss": 5.291143941879272
+        },
+        {
+          "step": 200,
+          "train_loss": 3.435668706893921,
+          "val_loss": 3.948219728469849
+        },
+        {
+          "step": 300,
+          "train_loss": 3.341994285583496,
+          "val_loss": 3.597137689590454
+        },
+        {
+          "step": 400,
+          "train_loss": 2.299560070037842,
+          "val_loss": 3.332750129699707
+        },
+        {
+          "step": 500,
+          "train_loss": 2.985788583755493,
+          "val_loss": 3.269663906097412
+        },
+        {
+          "step": 600,
+          "train_loss": 3.367589235305786,
+          "val_loss": 3.197801423072815
+        },
+        {
+          "step": 700,
+          "train_loss": 2.9548873901367188,
+          "val_loss": 3.3412140130996706
+        },
+        {
+          "step": 799,
+          "train_loss": 2.7480063438415527,
+          "val_loss": 3.0139085054397583
+        }
+      ],
+      "final_val_loss": 3.0024279803037643,
+      "final_val_ppl": 20.13436346217879,
+      "wall_seconds": 339.77881717681885,
+      "steps": 800,
+      "feature_name": "nn.Embedding",
+      "atoms_per_token": null
+    },
+    {
+      "label": "bpe_untied",
+      "arm": "bpe_untied",
+      "seed": 1,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 1572864,
+        "output_side": 1572864,
+        "io_total": 3145728,
+        "total_trainable": 4953792,
+        "B": null,
+        "atoms_per_token": null
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.040164947509766,
+          "val_loss": 9.045702648162841
+        },
+        {
+          "step": 100,
+          "train_loss": 5.647396564483643,
+          "val_loss": 5.116916179656982
+        },
+        {
+          "step": 200,
+          "train_loss": 2.7856061458587646,
+          "val_loss": 3.4566076755523683
+        },
+        {
+          "step": 300,
+          "train_loss": 3.132230520248413,
+          "val_loss": 3.349885678291321
+        },
+        {
+          "step": 400,
+          "train_loss": 2.0757946968078613,
+          "val_loss": 3.1566925764083864
+        },
+        {
+          "step": 500,
+          "train_loss": 2.7406020164489746,
+          "val_loss": 3.0740605115890505
+        },
+        {
+          "step": 600,
+          "train_loss": 3.125804901123047,
+          "val_loss": 3.001594138145447
+        },
+        {
+          "step": 700,
+          "train_loss": 2.7105488777160645,
+          "val_loss": 3.122509002685547
+        },
+        {
+          "step": 799,
+          "train_loss": 2.5297136306762695,
+          "val_loss": 2.7911036252975463
+        }
+      ],
+      "final_val_loss": 2.7909675747156144,
+      "final_val_ppl": 16.29678052850379,
+      "wall_seconds": 342.3790833950043,
+      "steps": 800,
+      "feature_name": "nn.Embedding",
+      "atoms_per_token": null
+    },
+    {
+      "label": "bytepos_untied (V1)",
+      "arm": "bytepos_untied",
+      "seed": 1,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 786432,
+        "output_side": 1572864,
+        "io_total": 2359296,
+        "total_trainable": 4167360,
+        "B": 4096,
+        "atoms_per_token": 5.5701904296875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.035411834716797,
+          "val_loss": 9.040010166168212
+        },
+        {
+          "step": 100,
+          "train_loss": 4.960691452026367,
+          "val_loss": 3.826440215110779
+        },
+        {
+          "step": 200,
+          "train_loss": 2.3443925380706787,
+          "val_loss": 3.0959262609481812
+        },
+        {
+          "step": 300,
+          "train_loss": 3.0210251808166504,
+          "val_loss": 3.239953851699829
+        },
+        {
+          "step": 400,
+          "train_loss": 2.1111350059509277,
+          "val_loss": 3.137031102180481
+        },
+        {
+          "step": 500,
+          "train_loss": 2.787841320037842,
+          "val_loss": 3.1139129400253296
+        },
+        {
+          "step": 600,
+          "train_loss": 3.240692138671875,
+          "val_loss": 3.069884514808655
+        },
+        {
+          "step": 700,
+          "train_loss": 2.8645849227905273,
+          "val_loss": 3.224082016944885
+        },
+        {
+          "step": 799,
+          "train_loss": 2.6602659225463867,
+          "val_loss": 2.912268614768982
+        }
+      ],
+      "final_val_loss": 2.9064260929822923,
+      "final_val_ppl": 18.29131017022295,
+      "wall_seconds": 347.55493330955505,
+      "steps": 800,
+      "feature_name": "bytepos_dp16",
+      "atoms_per_token": 5.5701904296875
+    },
+    {
+      "label": "bytepos_tied",
+      "arm": "bytepos_tied",
+      "seed": 1,
+      "B": null,
+      "params": {
+        "body": 1808064,
+        "input_side": 786432,
+        "output_side": 8193,
+        "io_total": 794625,
+        "total_trainable": 2602689,
+        "B": 4096,
+        "atoms_per_token": 5.5701904296875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 8.753040313720703,
+          "val_loss": 8.822737789154052
+        },
+        {
+          "step": 100,
+          "train_loss": 5.359239101409912,
+          "val_loss": 4.083547234535217
+        },
+        {
+          "step": 200,
+          "train_loss": 2.6747491359710693,
+          "val_loss": 3.452228236198425
+        },
+        {
+          "step": 300,
+          "train_loss": 3.328530788421631,
+          "val_loss": 3.6307677268981933
+        },
+        {
+          "step": 400,
+          "train_loss": 2.4337856769561768,
+          "val_loss": 3.4986920595169066
+        },
+        {
+          "step": 500,
+          "train_loss": 3.177004098892212,
+          "val_loss": 3.451402759552002
+        },
+        {
+          "step": 600,
+          "train_loss": 3.6795129776000977,
+          "val_loss": 3.4406219244003298
+        },
+        {
+          "step": 700,
+          "train_loss": 3.220754384994507,
+          "val_loss": 3.5892728090286257
+        },
+        {
+          "step": 799,
+          "train_loss": 3.0007500648498535,
+          "val_loss": 3.2844953775405883
+        }
+      ],
+      "final_val_loss": 3.2477086901664736,
+      "final_val_ppl": 25.731313906993982,
+      "wall_seconds": 390.9173331260681,
+      "steps": 800,
+      "feature_name": "bytepos_dp16",
+      "atoms_per_token": 5.5701904296875
+    },
+    {
+      "label": "ngram_tied B=2048",
+      "arm": "ngram_tied",
+      "seed": 1,
+      "B": 2048,
+      "params": {
+        "body": 1808064,
+        "input_side": 393216,
+        "output_side": 8193,
+        "io_total": 401409,
+        "total_trainable": 2209473,
+        "B": 2048,
+        "atoms_per_token": 27.37890625
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.014250755310059,
+          "val_loss": 8.991282558441162
+        },
+        {
+          "step": 100,
+          "train_loss": 5.819016933441162,
+          "val_loss": 5.160419034957886
+        },
+        {
+          "step": 200,
+          "train_loss": 3.187800168991089,
+          "val_loss": 3.7440250635147097
+        },
+        {
+          "step": 300,
+          "train_loss": 3.4599666595458984,
+          "val_loss": 3.737894582748413
+        },
+        {
+          "step": 400,
+          "train_loss": 2.4612016677856445,
+          "val_loss": 3.487096905708313
+        },
+        {
+          "step": 500,
+          "train_loss": 3.1661605834960938,
+          "val_loss": 3.4450360536575317
+        },
+        {
+          "step": 600,
+          "train_loss": 3.579617738723755,
+          "val_loss": 3.398485040664673
+        },
+        {
+          "step": 700,
+          "train_loss": 3.2128727436065674,
+          "val_loss": 3.5643662929534914
+        },
+        {
+          "step": 799,
+          "train_loss": 2.956773519515991,
+          "val_loss": 3.2391717433929443
+        }
+      ],
+      "final_val_loss": 3.2243121027946473,
+      "final_val_ppl": 25.13627703245544,
+      "wall_seconds": 405.78491020202637,
+      "steps": 800,
+      "feature_name": "ngram3-6_B2048_k2",
+      "atoms_per_token": 27.37890625
+    },
+    {
+      "label": "ngram_tied B=4096",
+      "arm": "ngram_tied",
+      "seed": 1,
+      "B": 4096,
+      "params": {
+        "body": 1808064,
+        "input_side": 786432,
+        "output_side": 8193,
+        "io_total": 794625,
+        "total_trainable": 2602689,
+        "B": 4096,
+        "atoms_per_token": 26.5897216796875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.04684829711914,
+          "val_loss": 9.002902126312256
+        },
+        {
+          "step": 100,
+          "train_loss": 5.599678993225098,
+          "val_loss": 4.872494411468506
+        },
+        {
+          "step": 200,
+          "train_loss": 2.9883522987365723,
+          "val_loss": 3.586802434921265
+        },
+        {
+          "step": 300,
+          "train_loss": 3.3180716037750244,
+          "val_loss": 3.5946675539016724
+        },
+        {
+          "step": 400,
+          "train_loss": 2.3302829265594482,
+          "val_loss": 3.366624045372009
+        },
+        {
+          "step": 500,
+          "train_loss": 2.993032932281494,
+          "val_loss": 3.321543264389038
+        },
+        {
+          "step": 600,
+          "train_loss": 3.4230358600616455,
+          "val_loss": 3.2537794589996336
+        },
+        {
+          "step": 700,
+          "train_loss": 3.0174918174743652,
+          "val_loss": 3.404800009727478
+        },
+        {
+          "step": 799,
+          "train_loss": 2.7922604084014893,
+          "val_loss": 3.052603006362915
+        }
+      ],
+      "final_val_loss": 3.0471394032239916,
+      "final_val_ppl": 21.055028247619614,
+      "wall_seconds": 406.40724778175354,
+      "steps": 800,
+      "feature_name": "ngram3-6_B4096_k2",
+      "atoms_per_token": 26.5897216796875
+    },
+    {
+      "label": "ngram_tied B=8192",
+      "arm": "ngram_tied",
+      "seed": 1,
+      "B": 8192,
+      "params": {
+        "body": 1808064,
+        "input_side": 1572864,
+        "output_side": 8193,
+        "io_total": 1581057,
+        "total_trainable": 3389121,
+        "B": 8192,
+        "atoms_per_token": 25.11279296875
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 9.03762435913086,
+          "val_loss": 9.018566799163818
+        },
+        {
+          "step": 100,
+          "train_loss": 5.657600402832031,
+          "val_loss": 4.96136155128479
+        },
+        {
+          "step": 200,
+          "train_loss": 2.992867946624756,
+          "val_loss": 3.5866835594177244
+        },
+        {
+          "step": 300,
+          "train_loss": 3.301525354385376,
+          "val_loss": 3.5782418489456176
+        },
+        {
+          "step": 400,
+          "train_loss": 2.2901611328125,
+          "val_loss": 3.348029541969299
+        },
+        {
+          "step": 500,
+          "train_loss": 2.9705543518066406,
+          "val_loss": 3.286176300048828
+        },
+        {
+          "step": 600,
+          "train_loss": 3.3794336318969727,
+          "val_loss": 3.210604214668274
+        },
+        {
+          "step": 700,
+          "train_loss": 2.969412326812744,
+          "val_loss": 3.3557199239730835
+        },
+        {
+          "step": 799,
+          "train_loss": 2.760697364807129,
+          "val_loss": 2.998599410057068
+        }
+      ],
+      "final_val_loss": 2.9998305946588517,
+      "final_val_ppl": 20.082134614145847,
+      "wall_seconds": 409.28701615333557,
+      "steps": 800,
+      "feature_name": "ngram3-6_B8192_k2",
+      "atoms_per_token": 25.11279296875
+    }
+  ]
+}

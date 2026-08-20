@@ -1,0 +1,99 @@
+{
+  "build": {
+    "seconds": 0.5333833694458008,
+    "V": 8192,
+    "nnz": 221838,
+    "atoms_per_token": 27.079833984375,
+    "extrapolated_131k": 8.534133911132812
+  },
+  "per_step": [
+    {
+      "V": 8192,
+      "d_model": 192,
+      "B": 4096,
+      "tokens_per_step": 2304,
+      "build_macs": 42592896.0,
+      "logit_macs": 3623878656,
+      "overhead": 0.011753400166829428
+    },
+    {
+      "V": 50272,
+      "d_model": 768,
+      "B": 8192,
+      "tokens_per_step": 32768,
+      "build_macs": 1045522494.0,
+      "logit_macs": 1265136304128,
+      "overhead": 0.0008264109492301941
+    },
+    {
+      "V": 131072,
+      "d_model": 4096,
+      "B": 32768,
+      "tokens_per_step": 524288,
+      "build_macs": 14538375168.0,
+      "logit_macs": 281474976710656,
+      "overhead": 5.165068432688713e-05
+    }
+  ],
+  "decode_analytic": [
+    {
+      "B": 4096,
+      "standard_macs": 536870912,
+      "tied_macs": 20326624.0,
+      "macs_ratio": 26.41220263630596,
+      "standard_weight_bytes": 1073741824,
+      "tied_weight_bytes": 47752064.0,
+      "bytes_ratio": 22.485767819376353,
+      "standard_params": 536870912,
+      "tied_params": 0
+    },
+    {
+      "B": 8192,
+      "standard_macs": 536870912,
+      "tied_macs": 37103840.0,
+      "macs_ratio": 14.469416426978986,
+      "standard_weight_bytes": 1073741824,
+      "tied_weight_bytes": 81306496.0,
+      "bytes_ratio": 13.20610131815298,
+      "standard_params": 536870912,
+      "tied_params": 0
+    },
+    {
+      "B": 32768,
+      "standard_macs": 536870912,
+      "tied_macs": 137767136.0,
+      "macs_ratio": 3.8969447111102027,
+      "standard_weight_bytes": 1073741824,
+      "tied_weight_bytes": 282633088.0,
+      "bytes_ratio": 3.799066243793791,
+      "standard_params": 536870912,
+      "tied_params": 0
+    },
+    {
+      "B": 65536,
+      "standard_macs": 536870912,
+      "tied_macs": 271984864.0,
+      "macs_ratio": 1.97389995937421,
+      "standard_weight_bytes": 1073741824,
+      "tied_weight_bytes": 551068544.0,
+      "bytes_ratio": 1.9484723555551013,
+      "standard_params": 536870912,
+      "tied_params": 0
+    }
+  ],
+  "decode_measured": [
+    {
+      "B": 8192,
+      "std_ms": 87.63428529103597,
+      "ours_ms": 13.623495896657309,
+      "speedup": 6.432584261469782
+    },
+    {
+      "B": 32768,
+      "std_ms": 87.63428529103597,
+      "ours_ms": 28.026243050893147,
+      "speedup": 3.1268652431187425
+    }
+  ],
+  "oov_microseconds": 78.39024066925049
+}

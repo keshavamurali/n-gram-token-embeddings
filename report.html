@@ -1,0 +1,703 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character n-gram features for parameter-efficient token embeddings</title>
+<style>
+:root{--bg:#fff;--fg:#111827;--mut:#6b7280;--grid:#e5e7eb;--card:#f9fafb;--brd:#e5e7eb;
+--acc:#2563eb;--good:#047857;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f19;--fg:#e5e7eb;--mut:#9ca3af;
+--grid:#1f2937;--card:#111827;--brd:#1f2937;--acc:#60a5fa;--good:#34d399;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:44px 20px 80px;background:var(--bg);color:var(--fg);
+font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:880px;margin:0 auto}
+h1{font-size:31px;line-height:1.22;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:22px;margin:52px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--brd)}
+h3{font-size:17px;margin:28px 0 8px}
+.sub{color:var(--mut);margin:0 0 26px;font-size:15px}
+.chart{width:100%;height:auto;display:block;margin:16px 0}
+.tk{font-size:11px;fill:var(--mut)}.lg{font-size:12px;fill:var(--fg)}.ax{font-size:12px;fill:var(--mut)}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--brd)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+tr.hi td{background:color-mix(in srgb,var(--acc) 11%,transparent);font-weight:600}
+tr.dim td{color:var(--mut)}
+table.defs td,table.defs th{text-align:left}
+table.defs td:last-child,table.defs th:last-child{text-align:right;white-space:nowrap;color:var(--mut);font-size:13px}
+code{background:var(--card);padding:2px 6px;border-radius:4px;font-size:13.5px;
+font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--card);border:1px solid var(--brd);padding:14px 16px;border-radius:8px;
+overflow-x:auto;font-size:13px;line-height:1.5}
+.summary{background:var(--card);border:1px solid var(--brd);border-left:4px solid var(--acc);
+border-radius:10px;padding:22px 26px;margin:26px 0 34px}
+.summary h2{margin:0 0 12px;border:0;padding:0;font-size:19px}
+.summary ol{margin:10px 0 0;padding-left:22px}.summary li{margin:9px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:12px;margin:22px 0}
+.kpi{background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:25px;font-weight:650;letter-spacing:-.02em}
+.kpi .l{font-size:12px;color:var(--mut);margin-top:4px;line-height:1.4}
+.note{border-left:3px solid var(--acc);padding:3px 0 3px 15px;margin:18px 0;color:var(--mut)}
+.note.w{border-left-color:var(--warn)}
+.neg{color:var(--warn);font-weight:600}.pos{color:var(--good);font-weight:600}
+.toc{font-size:14px;color:var(--mut);margin:0 0 8px}
+.toc a{color:var(--acc);text-decoration:none;margin-right:14px;white-space:nowrap}
+footer{margin-top:52px;padding-top:18px;border-top:1px solid var(--brd);
+color:var(--mut);font-size:13px}
+</style></head><body><main>
+
+<h1>Character n-gram features for parameter-efficient token embeddings</h1>
+<p class="sub">A controlled study of what a language model's input and output embeddings
+should be computed <em>from</em>, and whether both can share one small matrix.
+The baseline scheme under study is <em>Kronecker Embeddings: Byte-Level Structured Token
+Representations for Parameter-Efficient Language Models</em> (arXiv:2605.29459).
+Every figure below is produced by a script in <code>experiments/</code> and stored in
+<code>results/</code>.</p>
+
+<p class="toc"><a href="#s0">Notation</a><a href="#s1">1 Background</a><a href="#s2">2 Method</a><a href="#s3">3 Capacity</a>
+<a href="#s4">4 Domains</a><a href="#s5">5 Design choices</a><a href="#s6">6 Integrity</a>
+<a href="#s7">7 Cost</a><a href="#s8">8 Training</a><a href="#s9">9 Bugs</a>
+<a href="#s10">10 Limits</a></p>
+
+<div class="summary">
+<h2>Summary</h2>
+<p>A recent parameter-efficiency proposal replaces a language model's learned embedding
+table with a fixed map from each token's bytes into a sparse feature vector, plus one small
+learned projection. This study asks two questions: <strong>what should those features
+be</strong>, and <strong>can the output layer be generated from the same matrix</strong>
+instead of stored?</p>
+<ol>
+<li><strong>The published feature choice &mdash; one slot per (byte value, position) &mdash;
+wastes most of its capacity.</strong> At a 4096-slot budget only
+982 slots are ever occupied
+(24% utilisation), giving the feature matrix rank
+943 for a 8,192-token vocabulary. Doubling the budget
+changes nothing at all.</li>
+<li><strong>Hashed character n-grams fill every slot and win on quality at identical
+cost.</strong> At the same 794,625 input+output parameters they reach
+3.0552 validation loss against
+3.2467 &mdash; <strong>
+0.191 nats better</strong>.
+At half the parameters they still win.</li>
+<li><strong>Tying works, and it is cheap.</strong> The output matrix can be generated from
+the same projection rather than stored, removing it entirely from the parameter count.
+Because the features are sparse the logits can be computed by reassociation, giving
+14.5&times; fewer multiply-accumulates and
+13.2&times;
+less weight traffic at production shape, for
+0.005% training overhead.</li>
+<li><strong>Byte-indexed positions penalise non-Latin scripts.</strong> Indic scripts run
+3 bytes per character, so a 32-<em>byte</em> window holds only 10.7 characters and ordinary
+words overflow it. Character n-grams have <strong>no length limit at all</strong>.</li>
+<li><strong>Two diagnostics disagreed, and the cheaper one was wrong.</strong> Matrix rank
+predicted uniform hashing would beat frequency-split allocation; training showed the
+opposite (3.1307 vs
+3.0552). Rank is a useful proxy, not a sufficient one.</li>
+</ol>
+</div>
+
+<div class="kpis"><div class="kpi"><div class="v">0.191</div><div class="l">nats better at <em>identical</em> parameter count</div></div><div class="kpi"><div class="v">24%</div><div class="l">of the byte-position codec's slots are ever occupied</div></div><div class="kpi"><div class="v">3.4&times;</div><div class="l">more usable feature dimensions, same storage</div></div><div class="kpi"><div class="v">14.5&times;</div><div class="l">cheaper output layer at production shape</div></div></div>
+
+<h2 id="s0">Notation</h2>
+<p>Every symbol used in this report, defined once. Two of them &mdash; <em>atom</em> and
+<code>B</code> &mdash; carry most of the argument, so they are worth reading carefully.</p>
+<table class="defs"><thead><tr><th>symbol</th><th>meaning</th>
+<th>in this study</th></tr></thead><tbody>
+<tr><td><code>|V|</code></td><td><strong>Vocabulary size.</strong> How many distinct tokens
+the tokenizer can emit. Fixed by the tokenizer, not by us.</td><td>8,192</td></tr>
+<tr><td><code>d_model</code></td><td><strong>Model width.</strong> Length of every hidden
+vector inside the transformer.</td><td>192</td></tr>
+<tr><td><code>E</code></td><td><strong>Embedding matrix</strong>, shape
+<code>(|V|, d_model)</code>. Row <em>v</em> is the vector for token <em>v</em>. Normally a
+stored parameter; here it is computed.</td><td>(8192, 192)</td></tr>
+<tr class="hi"><td><em>atom</em></td><td><strong>One indivisible surface feature of a
+token, and the unit of parameter sharing.</strong> Two tokens sharing an atom share the
+parameters behind it. The paper's atom is <em>a (byte value, position) pair</em>; this work's
+atom is <em>a character substring</em>. Choosing the atom is the entire design
+decision.</td><td>27 atoms for <code>'&nbsp;teacher'</code></td></tr>
+<tr class="hi"><td><em>slot</em>, <code>B</code></td><td><strong>A slot is one addressable
+feature position; <code>B</code> is how many exist.</strong> Atoms are mapped into slots,
+and because there are more atoms than slots, several atoms may share one. <code>B</code> is
+the dial that sets the parameter saving.</td><td><code>B</code> = 4,096</td></tr>
+<tr><td><code>f_v</code></td><td><strong>Feature vector</strong> of token <em>v</em>: a
+length-<code>B</code> vector marking which slots it occupies. Sparse &mdash; typically ~27
+non-zeros out of 4,096.</td><td>44 non-zeros for id 7635</td></tr>
+<tr><td><code>F</code></td><td><strong>Feature matrix</strong>, shape
+<code>(|V|, B)</code>, stacking every <code>f_v</code>. Fixed at startup; never
+learned.</td><td>(8192, 4096)</td></tr>
+<tr class="hi"><td><code>W_proj</code></td><td><strong>The learned projection</strong>, shape
+<code>(B, d_model)</code>. Row <em>s</em> is the vector contributed by slot <em>s</em>. In
+this scheme it is the <em>only</em> learned tensor in the embedding and output
+layers.</td><td>(4096, 192) = 786,432</td></tr>
+<tr><td><code>&alpha;_v</code></td><td><strong>Per-token scale</strong>,
+<code>1/&radic;|slots(v)|</code>, so that long tokens do not get larger embeddings merely for
+being long.</td><td>0.1508 for id 7635</td></tr>
+<tr><td><code>&beta;_v</code></td><td><strong>Offset coefficient</strong>, non-zero only for
+the paper's z-normalised codec, which turns its feature vector dense. Identically zero
+here.</td><td>0</td></tr>
+<tr><td><code>k</code></td><td><strong>Hashes per atom.</strong> An atom without a dedicated
+slot is written into <code>k</code> hashed slots, which makes an unlucky collision far less
+damaging.</td><td>2</td></tr>
+<tr><td><em>tying</em></td><td><strong>Using one matrix for both the input embedding and the
+output logits</strong> instead of two independent ones.</td><td>the question of section
+7</td></tr>
+<tr><td><code>rank(F)</code></td><td><strong>Capacity.</strong> The dimension of the space of
+vocabulary-scoring functions the scheme can express. A stored table has rank
+<code>|V|</code>; anything less is a hard expressive ceiling.</td><td>3,246 vs 943</td></tr>
+<tr><td><em>nats</em></td><td><strong>Units of cross-entropy loss</strong> (natural log).
+Perplexity is <code>e^loss</code>; a 0.19-nat gap is a 1.21&times; perplexity
+ratio.</td><td>&mdash;</td></tr>
+</tbody></table>
+
+<h2 id="s1">1. Background: where the embedding table sits, and what it costs</h2>
+<p>A language model processes text in four stages. First a <strong>tokenizer</strong> cuts
+the text into units drawn from a fixed vocabulary and emits one integer id per unit. Second,
+each id is turned into a vector of length <code>d_model</code> by looking up a row of the
+<strong>embedding matrix</strong> <code>E</code>. Third, the <strong>transformer body</strong>
+transforms that sequence of vectors into a sequence of predictions, one vector <code>h</code>
+per position. Fourth, an <strong>output head</strong> scores every token in the vocabulary
+against <code>h</code>, producing <code>|V|</code> logits from which the next token is
+sampled.</p>
+<p>Stages one and three are where the interesting computation happens. Stages two and four
+are pure lookup and pure scoring &mdash; and yet they hold two matrices of shape
+<code>(|V|, d_model)</code> each, which at large vocabularies dominates the parameter
+budget:</p>
+<svg class="chart" viewBox="0 0 680 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Where embeddings sit in a language model"><defs><marker id="pa" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L6 4 L0 7 z" fill="var(--mut)"/></marker></defs><text x="0" y="22" class="lg" font-weight="650">A standard language model</text><rect x="0" y="58" width="96" height="42" rx="6" fill="var(--card)" stroke="var(--brd)" stroke-width="1"/><text x="48.0" y="76" class="lg" font-size="12.5" text-anchor="middle">text</text><text x="48.0" y="91" class="tk" font-size="11" text-anchor="middle">'The teacher…'</text><rect x="116" y="58" width="96" height="42" rx="6" fill="var(--card)" stroke="var(--brd)" stroke-width="1"/><text x="164.0" y="76" class="lg" font-size="12.5" text-anchor="middle">tokenizer</text><text x="164.0" y="91" class="tk" font-size="11" text-anchor="middle">→ ids</text><path d="M98 79.0 L112 79.0" stroke="var(--mut)" marker-end="url(#pa)"/><rect x="232" y="58" width="96" height="42" rx="6" fill="color-mix(in srgb,var(--acc) 8%,transparent)" stroke="var(--acc)" stroke-width="1.6"/><text x="280.0" y="76" class="lg" font-size="12.5" text-anchor="middle">embedding E</text><text x="280.0" y="91" class="tk" font-size="11" text-anchor="middle">|V| × d_model</text><path d="M214 79.0 L228 79.0" stroke="var(--mut)" marker-end="url(#pa)"/><rect x="348" y="58" width="96" height="42" rx="6" fill="var(--card)" stroke="var(--brd)" stroke-width="1"/><text x="396.0" y="76" class="lg" font-size="12.5" text-anchor="middle">body</text><text x="396.0" y="91" class="tk" font-size="11" text-anchor="middle">n layers</text><path d="M330 79.0 L344 79.0" stroke="var(--mut)" marker-end="url(#pa)"/><rect x="464" y="58" width="96" height="42" rx="6" fill="color-mix(in srgb,var(--acc) 8%,transparent)" stroke="var(--acc)" stroke-width="1.6"/><text x="512.0" y="76" class="lg" font-size="12.5" text-anchor="middle">output head</text><text x="512.0" y="91" class="tk" font-size="11" text-anchor="middle">|V| × d_model</text><path d="M446 79.0 L460 79.0" stroke="var(--mut)" marker-end="url(#pa)"/><rect x="580" y="58" width="96" height="42" rx="6" fill="var(--card)" stroke="var(--brd)" stroke-width="1"/><text x="628.0" y="76" class="lg" font-size="12.5" text-anchor="middle">logits</text><text x="628.0" y="91" class="tk" font-size="11" text-anchor="middle">|V| scores</text><path d="M562 79.0 L576 79.0" stroke="var(--mut)" marker-end="url(#pa)"/><text x="280.0" y="115" class="tk" font-size="11" text-anchor="middle" fill="var(--warn)">1.57 M stored</text><text x="512.0" y="115" class="tk" font-size="11" text-anchor="middle" fill="var(--warn)">1.57 M stored</text><text x="0" y="133" class="tk">The two blue boxes are what this study replaces. Everything else is untouched.</text><text x="0" y="164" class="lg" font-weight="650">What replaces them &mdash; one shared matrix</text><rect x="0" y="172" width="680" height="168" rx="8" fill="var(--card)" stroke="var(--brd)"/><path d="M280.0 142 L280.0 172" stroke="var(--acc)" stroke-dasharray="3 3" opacity=".7"/><path d="M512.0 142 L512.0 172" stroke="var(--acc)" stroke-dasharray="3 3" opacity=".7"/><rect x="278.0" y="234" width="124" height="44" rx="6" fill="var(--bg)" stroke="var(--acc)" stroke-width="1.8"/><text x="340.0" y="253" class="lg" font-size="13" text-anchor="middle" font-family="ui-monospace,monospace">W_proj</text><text x="340.0" y="268" class="tk" font-size="11" text-anchor="middle">B &times; d_model &mdash; 0.79 M</text><text x="340.0" y="292" class="tk" font-size="11" text-anchor="middle">the only learned tensor,</text><text x="340.0" y="306" class="tk" font-size="11" text-anchor="middle">used by both sides</text><text x="16" y="194" class="lg" font-size="12.5" font-weight="650">input side</text><text x="16" y="214" class="tk" font-size="11.5">1. token id</text><text x="16" y="239" class="tk" font-size="11.5">2. surface string</text><text x="16" y="264" class="tk" font-size="11.5">3. atoms (n-grams)</text><text x="16" y="289" class="tk" font-size="11.5">4. slots ⊂ [0, B)</text><path d="M132 268 L272.0 256" stroke="var(--acc)" opacity=".7" marker-end="url(#pa)"/><text x="16" y="320" class="tk" font-size="11">E[v] = &alpha; &middot; &Sigma; rows of W_proj</text><text x="484" y="194" class="lg" font-size="12.5" font-weight="650">output side</text><text x="484" y="214" class="tk" font-size="11.5">1. h from the body</text><text x="484" y="239" class="tk" font-size="11.5">2. u = h &middot; W_proj</text><text x="484" y="264" class="tk" font-size="11.5">3. gather-add per token</text><text x="484" y="289" class="tk" font-size="11.5">4. logits (|V| scores)</text><path d="M408.0 256 L470 268" stroke="var(--acc)" opacity=".7" marker-end="url(#pa)"/><text x="484" y="320" class="tk" font-size="11" fill="var(--good)">nothing stored: 0 parameters</text><text x="0" y="368" class="tk">Combined: 3.15 M stored parameters become 0.79 M, with the output matrix generated on demand rather than held in memory.</text></svg>
+<p>This matters more as vocabularies grow. At <code>|V|</code> = 131,072 and
+<code>d_model</code> = 4,096 the two matrices are 537 M parameters each; the embedding
+participates in no computation beyond a row lookup, yet it must still be initialised,
+sharded, optimised and checkpointed like every other tensor.</p>
+
+<h3>1.1 The proposal: compute the table instead of storing it</h3>
+<p>The scheme under study
+(<em>Kronecker Embeddings</em>, arXiv:2605.29459) replaces the stored table with a
+<strong>fixed, hand-designed feature map followed by one small learned matrix</strong>:</p>
+<pre>token id v  &rarr;  f_v, a sparse vector of B features  &rarr;  &times; W_proj (B &times; d_model)  &rarr;  E[v]</pre>
+<p>The feature map is deterministic and holds no parameters &mdash; it is derived from the
+token's spelling. The only learned tensor is <code>W_proj</code>, of shape
+<code>(B, d_model)</code>. So the stored cost falls from <code>|V| &times; d_model</code> to
+<code>B &times; d_model</code>, and the saving is exactly the ratio <code>B / |V|</code>.</p>
+<p>Written across the whole vocabulary at once, <code>E = F @ W_proj</code>: a fixed
+<code>(|V|, B)</code> matrix times a learned <code>(B, d_model)</code> one. The product has
+shape <code>(|V|, d_model)</code> &mdash; that is, <em>exactly the shape of the table it
+replaced</em>. This observation is small but it does real work later, so it is worth
+stating plainly now: <strong>the embedding matrix has not disappeared, it has been
+factorised.</strong></p>
+
+<h3>1.2 The two questions this report answers</h3>
+<p>Factorising leaves two things unspecified, and both are consequential.</p>
+<p><strong>Question 1 &mdash; which features?</strong> <code>F</code> is fixed by hand, so
+somebody has to decide what a token's features <em>are</em>. This is the choice of
+<em>atom</em>: the smallest surface unit that gets its own slot. The published scheme uses
+the pair <em>(byte value, position in the token)</em> &mdash; so one atom is
+<em>"the byte <code>r</code> appearing at position 0"</em>, a different atom from
+<em>"the byte <code>r</code> at position 1"</em>. The alternative this report tests uses
+<em>substrings</em> &mdash; one atom is <em>"the character sequence <code>run</code>"</em>,
+counted wherever in the token it appears.</p>
+<p>That choice is not cosmetic, because it fixes two things at once: how many distinct atoms
+exist (and therefore how much of the slot budget is reachable at all), and which pairs of
+tokens end up sharing parameters. Section 3 shows the published choice leaves three quarters
+of its own slots permanently empty. Section 4 shows it also ranks word similarity
+<em>backwards</em> on two of four domains &mdash; rating <code>compute</code> and
+<code>commute</code> as near-identical while rating <code>run</code> and
+<code>'&nbsp;run'</code> as unrelated.</p>
+<p><strong>Question 2 &mdash; can the output head share the same matrix?</strong> Standard
+weight tying (Press &amp; Wolf, 2017) reuses the embedding matrix as the output projection,
+halving the cost of stages two and four together. Whether that is available here looks
+doubtful at first glance: <code>W_proj</code> is <code>(B, d_model)</code>, which is not the
+<code>(|V|, d_model)</code> shape an output head needs, and the paper's own §3.5 compares
+those two shapes and concludes tying does not apply. But as established above, the object to
+tie against is not <code>W_proj</code> &mdash; it is <code>E = F @ W_proj</code>, which has
+precisely the right shape. Tying is therefore a <em>composition</em> rather than a shape
+match, and it is available. Section 7 shows that sparsity makes it not merely possible but
+computationally <em>cheaper</em> than an ordinary output head, and section 8 measures what it
+costs in quality.</p>
+
+<h2 id="s2">2. Method</h2>
+<p>This section builds the feature map from the ground up: first why a token has to be broken
+into pieces at all (2.1), then what a good piece looks like (2.2), then where the published
+choice of piece fails and what we replace it with (2.3), and finally the assembled mechanism
+end to end (2.4).</p>
+
+<h3>2.1 Why a token is broken into pieces at all</h3>
+<p>Start with the objection, because it is a reasonable one. In <em>"The teacher goes to
+school"</em> every word is already a perfectly good unit. Why cut <code>teacher</code> into
+fragments?</p>
+<p>Because the fragments are not there to represent meaning. <strong>They are an addressing
+scheme for parameter sharing.</strong> The question they answer is not <em>"how should
+<code>teacher</code> be broken up"</em> but <em>"when the model learns something about
+<code>'&nbsp;teacher'</code>, which <strong>other</strong> tokens should benefit from
+it?"</em></p>
+<p>To see why any sharing is needed, count how often tokens actually occur. In this corpus
+<code>'&nbsp;to'</code> appears 13,921 times, while <code>'&nbsp;teacher'</code> appears
+<strong>28</strong> times &mdash; and the long tail is the norm, not the exception:</p>
+<table><thead><tr><th>tokens occurring&hellip;</th><th>count</th>
+<th>share of vocabulary</th></tr></thead><tbody>
+<tr><td>fewer than 10 times</td><td>850</td><td>10%</td></tr>
+<tr><td>fewer than 100 times</td><td>6,122</td><td><strong>75%</strong></td></tr>
+<tr><td>fewer than 1,000 times</td><td>7,780</td><td>95%</td></tr>
+</tbody></table>
+<p>A stored table gives each of those tokens a private row, so a token seen five times is
+trained by five gradient signals and never any more. Sharing changes that: a slot is trained
+by <em>every</em> token that contains its atom. In this vocabulary
+<code>'&nbsp;teacher'</code> shares atoms with 80 other tokens &mdash;
+<code>'&nbsp;teachers'</code> (22 atoms in common), <code>'&nbsp;teach'</code> (14),
+<code>'&nbsp;teaching'</code> (14) &mdash; so those 28 occurrences are reinforced by every
+occurrence of its relatives.</p>
+<p>The converse is what makes splitting mandatory rather than merely helpful. Turn it off
+&mdash; keep only the whole-token atom &mdash; and the scheme collapses:</p>
+<table class="defs"><thead><tr><th>features</th><th>atoms per token</th>
+<th>what it amounts to</th></tr></thead><tbody>
+<tr><td>n-grams of widths 3&ndash;6, plus the whole token</td><td>15.5</td>
+<td>atoms shared across related tokens</td></tr>
+<tr class="neg"><td><strong>whole token only</strong></td><td><strong>1.0</strong></td>
+<td><strong>a private slot per token &mdash; a stored table again</strong></td></tr>
+</tbody></table>
+<p>With one atom per token nothing is shared, so <code>B</code> must be at least
+<code>|V|</code> for the map to stay injective, and the saving vanishes entirely. <strong>No splitting, no
+sharing; no sharing, no saving.</strong> Splitting is the mechanism, not a preprocessing
+detail.</p>
+
+<h3>2.2 What makes a good atom: four test cases</h3>
+<p>Granted that tokens must be split, the choice of atom decides <em>which</em> tokens share.
+A good atom should make genuinely related tokens share heavily and unrelated tokens share
+little. Four token pairs are enough to separate a good scheme from a bad one:</p>
+<table class="defs"><thead><tr><th>pair</th><th>relationship</th>
+<th>desired sharing</th></tr></thead><tbody>
+<tr><td><code>run</code> / <code>running</code></td><td>inflected forms of one word</td>
+<td>high</td></tr>
+<tr><td><code>run</code> / <code>'&nbsp;run'</code></td><td><em>the same word</em>, differing
+only by a leading space that tokenizers introduce constantly</td><td>high</td></tr>
+<tr><td><code>nation</code> / <code>creation</code></td><td>a shared suffix
+<code>-tion</code>, sitting at different offsets</td><td>high</td></tr>
+<tr><td><code>compute</code> / <code>commute</code></td><td>unrelated words that happen to
+differ by one letter</td><td><strong>low</strong></td></tr>
+</tbody></table>
+<p>The fourth case is the one that is easy to forget. A scheme that maximises sharing
+everywhere is not good; it must also <em>withhold</em> sharing from look-alikes, or it forces
+unrelated tokens toward the same vector.</p>
+
+<h3>2.3 From positions to substrings</h3>
+<p>Now measure the published atom against those four cases. Recall that its atom is a
+<em>(byte value, position)</em> pair, occupying slot
+<code>byte &times; pos_dim + position</code>:</p>
+<table class="defs"><thead><tr><th>pair</th><th>desired</th>
+<th>atoms shared</th><th>why</th></tr></thead><tbody>
+<tr><td><code>run</code> / <code>running</code></td><td>high</td><td>3/3 (100%) &#10003;</td>
+<td>the shared prefix sits at the same offsets</td></tr>
+<tr><td><code>run</code> / <code>'&nbsp;run'</code></td><td>high</td>
+<td class="neg">0/3 (0%)</td><td>the leading space shifts every byte to a new position, so
+<em>every</em> atom changes</td></tr>
+<tr><td><code>nation</code> / <code>creation</code></td><td>high</td>
+<td class="neg">0/6 (0%)</td><td><code>-tion</code> starts at offset 2 in one and 4 in the
+other, so no atom coincides</td></tr>
+<tr><td><code>compute</code> / <code>commute</code></td><td><strong>low</strong></td>
+<td class="neg">6/7 (86%)</td><td>six of seven positions hold the same byte, so they are
+forced to be near-identical</td></tr>
+</tbody></table>
+<p>Three of the four come out wrong, and they fail for a single shared reason:
+<strong>position is baked into the identity of the atom</strong>. Any shift of the string
+&mdash; a leading space, a prefix, a different word length &mdash; relabels every atom in it,
+while two strings that merely happen to align are treated as near-duplicates.</p>
+<p>The fix follows directly from the diagnosis: <em>remove position from the atom, but keep
+order</em>. That is exactly what a character n-gram is. Slide a window of width <em>n</em>
+across the token and let each window be an atom, wrapping the token in boundary markers
+<code>&lt;</code> and <code>&gt;</code> first:</p>
+<pre>'&lt;run&gt;'  &rarr;   &lt;ru   run   un&gt;      &lt;run   run&gt;      &lt;run&gt;
+             &#9492;&#9472;&#9472; width 3 &#9472;&#9472;&#9496;      &#9492; width 4 &#9496;      whole token</pre>
+<p>An n-gram atom is <strong>position-free but order-aware</strong>: <code>run</code> is the
+same atom wherever it occurs in the token, yet <code>run</code> and <code>nur</code> remain
+different atoms. The two markers restore the one positional fact worth keeping &mdash;
+whether a fragment touches a token boundary &mdash; so <code>'&lt;run'</code>
+(<em>starts with</em> run) stays distinguishable from <code>'run'</code>
+(<em>contains</em> run), which is what lets prefixes and suffixes behave as prefixes and
+suffixes.</p>
+<p>The same four pairs under this atom:</p>
+<table><thead><tr><th>pair</th><th>desired</th><th>(byte, position)</th><th>n-grams</th>
+</tr></thead><tbody>
+<tr><td><code>run</code> / <code>running</code></td><td>high</td><td>3/3 (100%)</td>
+<td class="pos">3/6 (50%) &#10003;</td></tr>
+<tr><td><code>run</code> / <code>'&nbsp;run'</code></td><td>high</td>
+<td class="neg">0/3 (0%)</td><td class="pos">3/6 (50%) &#10003;</td></tr>
+<tr><td><code>nation</code> / <code>creation</code></td><td>high</td>
+<td class="neg">0/6 (0%)</td><td class="pos">9/16 (56%) &#10003;</td></tr>
+<tr><td><code>compute</code> / <code>commute</code></td><td><strong>low</strong></td>
+<td class="neg">6/7 (86%)</td><td class="pos">6/19 (32%) &#10003;</td></tr>
+</tbody></table>
+<p>All four now point the right way, and note that the improvement on the fourth is a
+<em>reduction</em> in sharing &mdash; the scheme is discriminating, not merely generous.
+Section 4 repeats this test at scale across English, Indic scripts, source code and
+mathematical notation rather than on four hand-picked pairs.</p>
+
+<h3>2.4 How one token's embedding is assembled</h3>
+<p>With the atom settled, the full mechanism can be stated in one sentence:
+<strong>each atom of a token names one or more rows of <code>W_proj</code>, and the token's
+embedding is the scaled sum of those rows.</strong> The figure below traces it for a single
+real token &mdash; id 7635, surface <code>'&nbsp;teacher'</code> &mdash; with every number
+taken from a live run:</p>
+<svg class="chart" viewBox="0 0 680 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How one token's embedding is assembled"><defs><marker id="ar" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L6 4 L0 7 z" fill="var(--mut)"/></marker></defs><text x="0" y="28" class="lg" font-weight="650">1 &middot; token id</text><text x="0" y="47" class="tk">an array index</text><rect x="0" y="78" width="110" height="30" rx="6" fill="var(--card)" stroke="var(--brd)"/><text x="55" y="98" class="lg" text-anchor="middle" font-family="ui-monospace,monospace">7635</text><text x="0" y="130" class="tk">vocab file &rarr; surface</text><rect x="0" y="138" width="110" height="28" rx="6" fill="none" stroke="var(--brd)"/><text x="55" y="157" class="lg" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12">&lt;&#160;teacher&gt;</text><text x="0" y="194" class="tk">stages 1&ndash;3 hold no</text><text x="0" y="210" class="tk">learned parameters</text><text x="138" y="28" class="lg" font-weight="650">2 &middot; n-grams</text><text x="138" y="47" class="tk">27 atoms, widths 3&ndash;6</text><text x="138" y="92" class="lg" font-size="12.5" fill="var(--acc)" font-family="ui-monospace,monospace">'&lt;&#160;t'</text><line x1="200" y1="88" x2="280" y2="78.0" stroke="var(--acc)" stroke-width="1" opacity=".5"/><text x="138" y="117" class="lg" font-size="12.5" fill="var(--acc)" font-family="ui-monospace,monospace">'er&gt;'</text><line x1="200" y1="113" x2="280" y2="79.54296875" stroke="var(--acc)" stroke-width="1" opacity=".5"/><text x="138" y="142" class="lg" font-size="12.5" fill="var(--acc)" font-family="ui-monospace,monospace">'her'</text><line x1="200" y1="138" x2="280" y2="97.595703125" stroke="var(--acc)" stroke-width="1" opacity=".5"/><text x="138" y="167" class="lg" font-size="12.5" fill="var(--acc)" font-family="ui-monospace,monospace">'ach'</text><line x1="200" y1="163" x2="280" y2="100.9130859375" stroke="var(--acc)" stroke-width="1" opacity=".5"/><text x="138" y="192" class="lg" font-size="12.5" fill="var(--mut)" font-family="ui-monospace,monospace">'teach'</text><line x1="200" y1="188" x2="280" y2="276.3486328125" stroke="var(--mut)" stroke-width="1" opacity=".5"/><line x1="200" y1="188" x2="280" y2="339.99609375" stroke="var(--mut)" stroke-width="1" opacity=".5"/><text x="138" y="217" class="lg" font-size="12.5" fill="var(--mut)" font-family="ui-monospace,monospace">'&#160;tea'</text><line x1="200" y1="213" x2="280" y2="329.8125" stroke="var(--mut)" stroke-width="1" opacity=".5"/><line x1="200" y1="213" x2="280" y2="391.53125" stroke="var(--mut)" stroke-width="1" opacity=".5"/><text x="138" y="242" class="lg" font-size="12.5" fill="var(--mut)" font-family="ui-monospace,monospace">'acher'</text><line x1="200" y1="238" x2="280" y2="236.8486328125" stroke="var(--mut)" stroke-width="1" opacity=".5"/><line x1="200" y1="238" x2="280" y2="329.041015625" stroke="var(--mut)" stroke-width="1" opacity=".5"/><text x="138" y="269" class="tk" font-size="12">&hellip;20 more</text><text x="282" y="28" class="lg" font-weight="650">3 &middot; slots</text><text x="282" y="47" class="tk">44 / 4,096 = 1.07%</text><rect x="282" y="78" width="22" height="316" fill="var(--card)" stroke="var(--brd)"/><rect x="282" y="78" width="22" height="158.0" fill="color-mix(in srgb,var(--acc) 10%,transparent)"/><line x1="282" y1="236.0" x2="304" y2="236.0" stroke="var(--mut)" stroke-dasharray="3 2"/><line x1="283" y1="78.0" x2="303" y2="78.0" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="79.54296875" x2="303" y2="79.54296875" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="97.595703125" x2="303" y2="97.595703125" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="100.9130859375" x2="303" y2="100.9130859375" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="104.5390625" x2="303" y2="104.5390625" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="109.7080078125" x2="303" y2="109.7080078125" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="122.4375" x2="303" y2="122.4375" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="155.45703125" x2="303" y2="155.45703125" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="214.3984375" x2="303" y2="214.3984375" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="214.4755859375" x2="303" y2="214.4755859375" stroke="var(--acc)" stroke-width="1.6"/><line x1="283" y1="236.8486328125" x2="303" y2="236.8486328125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="246.2607421875" x2="303" y2="246.2607421875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="248.03515625" x2="303" y2="248.03515625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="248.7294921875" x2="303" y2="248.7294921875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="269.482421875" x2="303" y2="269.482421875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="276.3486328125" x2="303" y2="276.3486328125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="281.5947265625" x2="303" y2="281.5947265625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="285.1435546875" x2="303" y2="285.1435546875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="285.9150390625" x2="303" y2="285.9150390625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="289.9267578125" x2="303" y2="289.9267578125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="290.0810546875" x2="303" y2="290.0810546875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="295.4814453125" x2="303" y2="295.4814453125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="299.107421875" x2="303" y2="299.107421875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="309.3681640625" x2="303" y2="309.3681640625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="313.9970703125" x2="303" y2="313.9970703125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="326.109375" x2="303" y2="326.109375" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="326.263671875" x2="303" y2="326.263671875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="328.88671875" x2="303" y2="328.88671875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="329.041015625" x2="303" y2="329.041015625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="329.8125" x2="303" y2="329.8125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="330.9697265625" x2="303" y2="330.9697265625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="332.8984375" x2="303" y2="332.8984375" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="333.20703125" x2="303" y2="333.20703125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="339.99609375" x2="303" y2="339.99609375" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="344.7021484375" x2="303" y2="344.7021484375" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="348.9453125" x2="303" y2="348.9453125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="366.2265625" x2="303" y2="366.2265625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="368.38671875" x2="303" y2="368.38671875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="375.17578125" x2="303" y2="375.17578125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="379.7275390625" x2="303" y2="379.7275390625" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="382.736328125" x2="303" y2="382.736328125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="387.5966796875" x2="303" y2="387.5966796875" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="391.1455078125" x2="303" y2="391.1455078125" stroke="var(--mut)" stroke-width="1.6"/><line x1="283" y1="391.53125" x2="303" y2="391.53125" stroke="var(--mut)" stroke-width="1.6"/><text x="308" y="89" class="tk">0</text><text x="308" y="232.0" class="tk">2,048</text><text x="308" y="406" class="tk">4,096</text><text x="308" y="249.0" class="tk" fill="var(--mut)">&darr; hashed</text><text x="414" y="28" class="lg" font-weight="650">4 &middot; W_proj rows</text><text x="414" y="47" class="tk">4,096 &times; 192, learned</text><rect x="414" y="78" width="96" height="316" fill="var(--card)" stroke="var(--brd)"/><rect x="415" y="77.1" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="78.64296875" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="96.695703125" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="100.0130859375" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="103.6390625" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="108.8080078125" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="121.5375" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="154.55703125" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="213.4984375" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="213.5755859375" width="94" height="1.9" fill="var(--acc)" opacity=".85"/><rect x="415" y="235.9486328125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="245.3607421875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="247.13515625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="247.8294921875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="268.582421875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="275.4486328125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="280.6947265625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="284.2435546875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="285.0150390625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="289.0267578125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="289.1810546875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="294.5814453125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="298.207421875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="308.4681640625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="313.0970703125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="325.209375" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="325.363671875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="327.98671875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="328.141015625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="328.9125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="330.0697265625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="331.9984375" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="332.30703125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="339.09609375" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="343.8021484375" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="348.0453125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="365.3265625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="367.48671875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="374.27578125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="378.8275390625" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="381.836328125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="386.6966796875" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="390.2455078125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><rect x="415" y="390.63125" width="94" height="1.9" fill="var(--mut)" opacity=".85"/><line x1="304" y1="78.0" x2="414" y2="78.0" stroke="var(--acc)" stroke-width=".8" opacity=".45"/><line x1="304" y1="79.54296875" x2="414" y2="79.54296875" stroke="var(--acc)" stroke-width=".8" opacity=".45"/><line x1="304" y1="97.595703125" x2="414" y2="97.595703125" stroke="var(--acc)" stroke-width=".8" opacity=".45"/><line x1="304" y1="100.9130859375" x2="414" y2="100.9130859375" stroke="var(--acc)" stroke-width=".8" opacity=".45"/><line x1="304" y1="276.3486328125" x2="414" y2="276.3486328125" stroke="var(--mut)" stroke-width=".8" opacity=".45"/><line x1="304" y1="339.99609375" x2="414" y2="339.99609375" stroke="var(--mut)" stroke-width=".8" opacity=".45"/><line x1="304" y1="329.8125" x2="414" y2="329.8125" stroke="var(--mut)" stroke-width=".8" opacity=".45"/><line x1="304" y1="391.53125" x2="414" y2="391.53125" stroke="var(--mut)" stroke-width=".8" opacity=".45"/><line x1="304" y1="236.8486328125" x2="414" y2="236.8486328125" stroke="var(--mut)" stroke-width=".8" opacity=".45"/><line x1="304" y1="329.041015625" x2="414" y2="329.041015625" stroke="var(--mut)" stroke-width=".8" opacity=".45"/><text x="462.0" y="410" class="tk" text-anchor="middle">192 columns</text><text x="540" y="28" class="lg" font-weight="650">5 &middot; scaled sum</text><text x="540" y="47" class="tk">the embedding</text><path d="M510 172.8 L534 172.8" stroke="var(--mut)" stroke-width="1.2" marker-end="url(#ar)"/><text x="540" y="142.8" class="lg" font-size="13">&alpha; &middot; &Sigma; 44 rows</text><text x="540" y="161.8" class="tk" font-family="ui-monospace,monospace">&alpha; = 1/&radic;44 = 0.1508</text><rect x="540" y="178.8" width="126" height="40" rx="5" fill="none" stroke="var(--acc)"/><text x="603" y="194.8" class="lg" font-size="12" text-anchor="middle" font-family="ui-monospace,monospace">E[7635]</text><text x="603" y="210.8" class="tk" text-anchor="middle">192 numbers</text><text x="0" y="434" class="tk"><tspan fill="var(--acc)">Blue</tspan> = collision-free dedicated slot (index &lt; 2,048); <tspan fill="var(--mut)">grey</tspan> = hashed, two slots per atom. Marks sit at true positions in [0, 4,096).</text><text x="0" y="451" class="tk">Connectors are drawn only for the seven labelled atoms. Stages 1&ndash;3 run once at startup; only stage 4 holds parameters.</text></svg>
+<p>Reading it left to right, four things happen, and it matters that only the last of them
+involves a parameter:</p>
+<table class="defs"><thead><tr><th>stage</th><th>what happens</th>
+<th>for id 7635</th><th>when it runs</th></tr></thead><tbody>
+<tr><td>1</td><td>The id is looked up in the tokenizer's own vocabulary table to recover the
+<em>surface string</em>, which is then wrapped in boundary markers.</td>
+<td><code>7635 &rarr; '&nbsp;teacher' &rarr; '&lt;&nbsp;teacher&gt;'</code></td>
+<td>once, at startup</td></tr>
+<tr><td>2</td><td>Windows of width 3 to 6 are slid across it, plus the whole token, giving
+the token's <em>atoms</em>.</td><td>27 atoms</td><td>once, at startup</td></tr>
+<tr><td>3</td><td>Each atom is assigned <em>slots</em>: one dedicated slot if the atom is
+frequent enough to have earned it, otherwise <code>k</code> = 2 hashed slots.</td>
+<td>44 distinct slots of 4,096</td><td>once, at startup</td></tr>
+<tr class="hi"><td>4</td><td>Those 44 rows of <code>W_proj</code> are gathered and summed,
+scaled by <code>&alpha;</code>. The result <em>is</em> the embedding.</td>
+<td>44 &times; 192 numbers &rarr; 192 numbers</td>
+<td>per training step; cached at inference</td></tr>
+</tbody></table>
+<p>Writing <code>slots(v)</code> for the slot set of token <em>v</em>, stages 1 to 3 amount
+to defining that set, and stage 4 is:</p>
+<pre>E[v]  =  &alpha;_v &middot; &Sigma;_{s &isin; slots(v)} W_proj[s]           &alpha;_v = 1 / &radic;|slots(v)|</pre>
+<p>Checked against the library's own sparse implementation, the two agree to
+<code>7.5e-09</code> &mdash; float32 rounding. Three points about this equation are worth
+making explicit, because each is a place the intuition slips:</p>
+<ul>
+<li><strong>It is a sum, not a concatenation or a lookup.</strong> All 44 gathered rows are
+<code>d_model</code>-long and they are added together, so the embedding is 192 numbers
+regardless of how many atoms the token has &mdash; a 6-atom token and a 105-atom token
+produce vectors of the same size. This additivity is the source of the parameter saving, and
+also the scheme's main structural limitation, revisited in section 10.</li>
+<li><strong>Atom count and slot count are different numbers.</strong> 27 atoms produced 44
+slots, because a hashed atom claims <code>k</code> = 2 slots while a dedicated atom claims
+one. Vocabulary-wide the averages are 15.5 atoms and 27.1 slots per token; when comparing
+figures across this report, check which of the two is meant.</li>
+<li><strong>The scale factor <code>&alpha;_v</code> is load-bearing.</strong> Without it a
+long token would get a systematically larger embedding than a short one purely by having more
+atoms to add up. The published codec handles the same problem by z-normalising, which has an
+unfortunate side effect: it makes the feature vector <em>dense</em>, since every zero becomes
+a small negative constant, and that drags a rank-1 correction term (<code>&beta;</code> in
+the notation table) through every subsequent derivation. Dividing by
+<code>&radic;|slots(v)|</code> keeps the vector genuinely sparse and makes the correction
+disappear.</li>
+</ul>
+<p>Finally, the reason stage 3 maps into <em>shared</em> slots rather than giving each token
+its own: <code>'&nbsp;teachers'</code> claims 36 of these same 44 slots. Every gradient step
+taken on <code>'&nbsp;teacher'</code> &mdash; a token appearing 28 times in the entire corpus
+&mdash; therefore improves most of what <code>'&nbsp;teachers'</code> reads, and vice versa.
+That is the mechanism by which <code>B</code> can be smaller than <code>|V|</code> without
+costing a proportional amount of quality, and section 8 measures how much it costs in
+practice.</p>
+
+<h3>2.5 The model only ever sees integers &mdash; where do characters come from?</h3>
+<p>A tokenizer converts text into a sequence of integer ids before any of this runs, so it
+is reasonable to ask what a <em>character</em> n-gram has to do with a number. The answer is
+that the id is a <strong>lookup key, not the data</strong>. Every tokenizer ships a
+vocabulary table mapping each id to its surface string &mdash; that table is how it decodes
+its own output &mdash; and this scheme simply reads it:</p>
+<pre>'The teacher opened the book'  &rarr;  [838, 7635, 3623, 271, 1905]
+
+    id   surface (from vocab file)   true bytes      characters
+   838   'The'                       b'The'          'The'
+  7635   '&#x120;teacher'                  b' teacher'     ' teacher'
+  3623   '&#x120;opened'                   b' opened'      ' opened'
+   271   '&#x120;the'                      b' the'         ' the'
+  1905   '&#x120;book'                     b' book'        ' book'
+
+id 7635 = ' teacher'  &rarr;  27 n-grams: [' te', '&lt; t', 'ach', 'che', 'eac', 'er&gt;', 'her', 'tea', ...]</pre>
+<p>The integer 7635 is never used <em>as</em> a number &mdash; only as an array index. That
+matters, because ids are arbitrary labels: id 500 and id 501 have no relationship, and a
+scheme that treated the id as a quantity would be imposing structure that does not exist.</p>
+<h4>The string work happens once, not per forward pass</h4>
+<p>Walking the vocabulary and hashing its n-grams is a <strong>build step</strong>. It runs
+once at startup (0.5 s for 8,192 tokens) and produces a <code>(|V|, d_model)</code> matrix.
+From then on the model does <code>E[token_id]</code> &mdash; the identical operation to
+<code>nn.Embedding</code>, with no strings in the hot path.</p>
+<h4>What about tokens that are word fragments?</h4>
+<p>Two things. First, n-grams are defined on any character sequence, so a fragment poses no
+problem. Second &mdash; and this is the mechanism rather than a concession &mdash; fragments
+with related spellings receive related features <em>despite unrelated ids</em>:</p>
+<table><thead><tr><th>fragment A</th><th>fragment B</th><th>id A</th><th>id B</th>
+<th>n-gram similarity</th></tr></thead><tbody>
+<tr><td><code>'ment'</code></td><td><code>'ments'</code></td><td>891</td><td>2165</td><td>0.490</td></tr>
+<tr><td><code>'ing'</code></td><td><code>'ings'</code></td><td>329</td><td>1417</td><td>0.387</td></tr>
+<tr><td><code>'able'</code></td><td><code>'ible'</code></td><td>533</td><td>3602</td><td>0.300</td></tr>
+<tr><td><code>'er'</code></td><td><code>'ers'</code></td><td>267</td><td>588</td><td>0.236</td></tr>
+</tbody></table>
+<p>A learned table must discover that <code>'ment'</code> and <code>'ments'</code> are
+related from co-occurrence alone, and for rare fragments it may never see enough data to do
+so. Here the relationship holds by construction, before training starts. Subword
+tokenisation is therefore an argument <em>for</em> surface-derived features, not against
+them.</p>
+
+<h3>2.6 Is there still a 32-byte limit on tokens?</h3>
+<p><strong>No.</strong> The published scheme needs a fixed <code>pos_dim</code>, because it
+must allocate 256 slots for every position it can represent; tokens longer than that are
+truncated and their tail structure is discarded. The n-gram featuriser has no such
+parameter and performs no truncation &mdash; a longer token simply yields more n-grams. It
+also operates on <strong>characters rather than bytes</strong>, which removes the
+script-dependent penalty in section 4.</p>
+<p>One practical consequence rather than a limit: the feature indices are stored as a
+padded <code>(|V|, A)</code> tensor where <code>A</code> is the largest atom count in the
+vocabulary, so a single very long token inflates that width for every row. On the
+vocabulary used here the longest token is 16 characters, <code>A</code> = 105, and the
+padded tensor is 6.9 MB against 1.8 MB for a compressed-sparse layout. Switch to CSR if a
+vocabulary contains outlier-length tokens.</p>
+
+<h2 id="s3">3. Capacity: how much either feature map can express</h2>
+<p>Section 2 argued from four hand-picked token pairs that substring atoms address the
+vocabulary better than position-indexed ones. That is a claim about <em>which</em> tokens
+share. This section asks a blunter question that does not depend on any choice of example:
+given a slot budget <code>B</code>, how much can each feature map express at all?</p>
+<h3>3.1 What the slot budget actually buys</h3>
+<p>Give each scheme an arbitrary target &mdash; every token needing its own unrelated
+vector &mdash; and measure what it can express. <strong>rank</strong> is the dimension of
+the space of scoring-functions-over-the-vocabulary the scheme can realise; a free embedding
+table has rank <code>|V|</code> = 8,192. <strong>residual</strong> is the fraction of an
+arbitrary target that is structurally unreachable, no matter how long you train.</p>
+<table><thead><tr><th>features</th><th>slots B</th><th>used</th><th>utilisation</th>
+<th>rank</th><th>residual</th><th>atoms/token</th></tr></thead><tbody><tr class="dim"><td>byte-position, pos_dim=8</td><td>2,048</td><td>788</td><td>38%</td><td>775</td><td>0.952</td><td>5.2</td></tr><tr class="dim"><td>byte-position, pos_dim=16</td><td>4,096</td><td>982</td><td>24%</td><td>943</td><td>0.941</td><td>5.6</td></tr><tr class="dim"><td>byte-position, pos_dim=32</td><td>8,192</td><td>982</td><td>12%</td><td>943</td><td>0.941</td><td>5.6</td></tr><tr><td>character n-grams 3-6, B=1024 (k=2)</td><td>1,024</td><td>1,024</td><td>100%</td><td>869</td><td>0.945</td><td>28.1</td></tr><tr><td>character n-grams 3-6, B=2048 (k=2)</td><td>2,048</td><td>2,048</td><td>100%</td><td>1,742</td><td>0.887</td><td>27.7</td></tr><tr><td>character n-grams 3-6, B=4096 (k=2)</td><td>4,096</td><td>4,096</td><td>100%</td><td>3,246</td><td>0.777</td><td>27.1</td></tr><tr><td>character n-grams 3-6, B=8192 (k=2)</td><td>8,192</td><td>8,192</td><td>100%</td><td>6,394</td><td>0.468</td><td>25.6</td></tr></tbody></table>
+<div class="note w">Look at the <code>pos_dim</code> = 16 and 32 rows. Doubling the nominal
+size of the codec leaves the used-slot count and the residual unchanged, because no token
+in the vocabulary is longer than 16 bytes. It was never a functioning dial.</div>
+<p>The reason is that <em>(byte, position)</em> is a badly skewed feature space. Position 0
+sees a couple of hundred distinct bytes; the deep positions see almost none:</p>
+<svg viewBox="0 0 680 210" class="chart" role="img"><rect x="59.5" y="14.0" width="34.4" height="152.0" rx="2" fill="#3b82f6"/><text x="76.7" y="182" text-anchor="middle" class="tk">0</text><rect x="96.9" y="18.8" width="34.4" height="147.2" rx="2" fill="#3b82f6"/><rect x="134.2" y="26.7" width="34.4" height="139.3" rx="2" fill="#3b82f6"/><text x="151.4" y="182" text-anchor="middle" class="tk">2</text><rect x="171.6" y="46.1" width="34.4" height="119.9" rx="2" fill="#3b82f6"/><rect x="209.0" y="72.3" width="34.4" height="93.7" rx="2" fill="#3b82f6"/><text x="226.2" y="182" text-anchor="middle" class="tk">4</text><rect x="246.4" y="96.9" width="34.4" height="69.1" rx="2" fill="#3b82f6"/><rect x="283.8" y="118.3" width="34.4" height="47.7" rx="2" fill="#3b82f6"/><text x="300.9" y="182" text-anchor="middle" class="tk">6</text><rect x="321.1" y="133.8" width="34.4" height="32.2" rx="2" fill="#3b82f6"/><rect x="358.5" y="144.7" width="34.4" height="21.3" rx="2" fill="#d97706"/><text x="375.7" y="182" text-anchor="middle" class="tk">8</text><rect x="395.9" y="154.8" width="34.4" height="11.2" rx="2" fill="#d97706"/><rect x="433.2" y="159.6" width="34.4" height="6.4" rx="2" fill="#d97706"/><text x="450.4" y="182" text-anchor="middle" class="tk">10</text><rect x="470.6" y="162.3" width="34.4" height="3.7" rx="2" fill="#d97706"/><rect x="508.0" y="164.3" width="34.4" height="1.7" rx="2" fill="#d97706"/><text x="525.2" y="182" text-anchor="middle" class="tk">12</text><rect x="545.4" y="165.4" width="34.4" height="0.6" rx="2" fill="#d97706"/><rect x="582.8" y="165.7" width="34.4" height="0.3" rx="2" fill="#d97706"/><text x="599.9" y="182" text-anchor="middle" class="tk">14</text><rect x="620.1" y="165.8" width="34.4" height="0.2" rx="2" fill="#d97706"/><text x="50" y="24" text-anchor="end" class="tk">8,192</text><text x="369.0" y="204" text-anchor="middle" class="ax">byte position &nbsp;&mdash;&nbsp; how many vocabulary entries reach it</text></svg>
+<p>The orange bars are positions reached by so few vocabulary entries that the
+corresponding rows of <code>W_proj</code> receive almost no gradient. Hashing n-grams into
+the same number of slots fills all of them by construction.</p>
+
+<h3>3.2 Should the slot budget scale with model width?</h3>
+<p>No &mdash; with vocabulary. Expressiveness depends on
+<code>rank(F) &le; min(B, |V|)</code>, which contains no <code>d_model</code> term. Measured
+across an 8&times; change in width, the residual is unchanged:</p>
+<table><thead><tr><th></th><th>fit residual (B = 4096)</th></tr></thead><tbody><tr><td>d_model = 32</td><td>0.7757</td></tr><tr><td>d_model = 64</td><td>0.7786</td></tr><tr><td>d_model = 128</td><td>0.7769</td></tr><tr><td>d_model = 256</td><td>0.7774</td></tr></tbody></table>
+
+<h3>3.3 Does anything change at 100&ndash;200K vocabulary?</h3>
+<p>The vocabulary used throughout this report is 8,192 tokens, while production vocabularies
+are 100&ndash;200K. One assumption we started with was wrong, so it is recorded here rather
+than quietly dropped: we expected the number of <em>distinct n-grams</em> to grow
+<em>sublinearly</em> with <code>|V|</code>, which would let the ratio <code>B/|V|</code>
+shrink at scale. Measured on the same corpus at four vocabulary sizes, it does not.</p>
+<table><thead><tr><th>|V|</th><th>distinct n-grams</th><th>ratio to |V|</th>
+<th>mean characters per token</th><th>atoms per token</th></tr></thead><tbody>
+<tr><td>4,096</td><td>23,959</td><td>5.85</td><td>4.22</td><td>11.7</td></tr>
+<tr><td>8,192</td><td>50,946</td><td>6.22</td><td>5.19</td><td>15.6</td></tr>
+<tr><td>16,384</td><td>101,151</td><td>6.17</td><td>6.15</td><td>19.4</td></tr>
+<tr><td>32,768</td><td>191,246</td><td>5.84</td><td>6.80</td><td>22.0</td></tr>
+</tbody></table>
+<div class="note w">Fitted growth exponent <strong>1.00</strong> &mdash; essentially linear,
+with the ratio flat near 6&times;. So the saving is exactly the ratio <code>B/|V|</code> that
+you choose, and it does <strong>not</strong> improve for free with scale.</div>
+<table><thead><tr><th>|V|</th><th>d_model</th><th>full table</th>
+<th>B = |V|/2</th><th>B = |V|/4</th></tr></thead><tbody>
+<tr><td>8,192</td><td>192</td><td>1.6M</td><td>0.8M</td><td>0.4M</td></tr>
+<tr><td>131,072</td><td>4,096</td><td>536.9M</td><td>268.4M</td><td>134.2M</td></tr>
+<tr><td>200,000</td><td>4,096</td><td>819.2M</td><td>409.6M</td><td>204.8M</td></tr>
+</tbody></table>
+<p>What genuinely changes at scale:</p>
+<ul>
+<li>Sharing gets richer &mdash; atoms per token rises 11.7 &rarr; 22.0, so each slot is
+trained by more tokens.</li>
+<li>The rare-token tail grows, which strengthens the sharing argument in section 2.</li>
+<li>Cost rises slightly: a larger <code>|V|&middot;L&#772;</code> term in the tied head and a
+wider padded index tensor.</li>
+<li>The byte-position baseline improves somewhat, in fairness: as tokens lengthen it reaches
+deeper positions, so its slot utilisation goes 24% &rarr; 27% &rarr; 31% across
+<code>|V|</code> = 8K &rarr; 32K. Still under a third of its budget.</li>
+</ul>
+<div class="note">Untested: whether <code>B/|V|</code> can be pushed below 0.5 at large
+<code>|V|</code>. Larger vocabularies have more inter-token redundancy so it plausibly can,
+but establishing it needs training runs at 50K+ vocabulary, which this study does not
+have.</div>
+
+<h2 id="s4">4. Four domains: English, Indic, code, mathematics</h2>
+<p>Sections 2 and 3 established that substring atoms address more of the vocabulary and
+express more per slot. Neither result says anything about <em>whose</em> text. Since the
+feature map operates directly on characters and bytes, and scripts differ in exactly that
+dimension, it has to be judged on more than English, because the domains
+differ in precisely the dimension it operates on.</p>
+<h3>4.1 Bytes are not characters</h3>
+<table><thead><tr><th>domain</th><th>bytes per character</th>
+<th>characters fitting a 32-<em>byte</em> window</th></tr></thead><tbody><tr><td>English</td><td>1.00</td><td>32.0</td></tr><tr class="hi"><td>Hindi</td><td>3.00</td><td>10.7</td></tr><tr class="hi"><td>Kannada</td><td>3.00</td><td>10.7</td></tr><tr class="hi"><td>Tamil</td><td>3.00</td><td>10.7</td></tr><tr><td>Code</td><td>1.00</td><td>32.0</td></tr><tr><td>Math/Sci</td><td>1.00</td><td>32.0</td></tr></tbody></table>
+<p>A byte-indexed position budget therefore gives Indic scripts roughly a third of the
+positional resolution it gives English, and ordinary words overflow it entirely:</p>
+<ul><li><code>புத்தகங்கள்</code> (Tamil) &mdash; 11 characters = <strong>33 bytes</strong></li></ul>
+<h3>4.2 Does the encoding rank relatives above look-alikes?</h3>
+<p>For each domain, the mean similarity of genuinely related word pairs minus the mean
+similarity of confusable-but-unrelated pairs. <span class="neg">Negative means the scheme
+ranks them backwards.</span></p>
+<svg viewBox="0 0 680 284" class="chart" role="img"><rect x="333.9" y="8" width="2.1" height="15" rx="3" fill="#d97706"/><text x="252" y="20" text-anchor="end" class="tk">English &nbsp;/&nbsp; byte-position</text><text x="327.9" y="20" text-anchor="end" class="tk">-0.004</text><rect x="336.0" y="33" width="178.3" height="15" rx="3" fill="#2563eb"/><text x="252" y="45" text-anchor="end" class="tk">English &nbsp;/&nbsp; n-grams 3-6 +split</text><text x="520.3" y="45" text-anchor="start" class="tk">+0.361</text><rect x="336.0" y="58" width="73.2" height="15" rx="3" fill="#d97706"/><text x="252" y="70" text-anchor="end" class="tk">Hindi &nbsp;/&nbsp; byte-position</text><text x="415.2" y="70" text-anchor="start" class="tk">+0.148</text><rect x="336.0" y="83" width="270.0" height="15" rx="3" fill="#2563eb"/><text x="252" y="95" text-anchor="end" class="tk">Hindi &nbsp;/&nbsp; n-grams 3-6 +split</text><text x="612.0" y="95" text-anchor="start" class="tk">+0.547</text><rect x="336.0" y="108" width="59.8" height="15" rx="3" fill="#d97706"/><text x="252" y="120" text-anchor="end" class="tk">Kannada/Tamil &nbsp;/&nbsp; byte-position</text><text x="401.8" y="120" text-anchor="start" class="tk">+0.121</text><rect x="336.0" y="133" width="194.0" height="15" rx="3" fill="#2563eb"/><text x="252" y="145" text-anchor="end" class="tk">Kannada/Tamil &nbsp;/&nbsp; n-grams 3-6 +split</text><text x="536.0" y="145" text-anchor="start" class="tk">+0.393</text><rect x="278.4" y="158" width="57.6" height="15" rx="3" fill="#d97706"/><text x="252" y="170" text-anchor="end" class="tk">Code &nbsp;/&nbsp; byte-position</text><text x="272.4" y="170" text-anchor="end" class="tk">-0.117</text><rect x="336.0" y="183" width="135.7" height="15" rx="3" fill="#2563eb"/><text x="252" y="195" text-anchor="end" class="tk">Code &nbsp;/&nbsp; n-grams 3-6 +split</text><text x="477.7" y="195" text-anchor="start" class="tk">+0.275</text><rect x="336.0" y="208" width="81.0" height="15" rx="3" fill="#d97706"/><text x="252" y="220" text-anchor="end" class="tk">Math/Sci &nbsp;/&nbsp; byte-position</text><text x="423.0" y="220" text-anchor="start" class="tk">+0.164</text><rect x="336.0" y="233" width="178.6" height="15" rx="3" fill="#2563eb"/><text x="252" y="245" text-anchor="end" class="tk">Math/Sci &nbsp;/&nbsp; n-grams 3-6 +split</text><text x="520.6" y="245" text-anchor="start" class="tk">+0.362</text><line x1="336" y1="5" x2="336" y2="260" stroke="var(--fg)" stroke-width="1" opacity="0.6"/><text x="471.0" y="278" text-anchor="middle" class="ax">separation: relatives minus look-alikes  (negative = ranked backwards)</text></svg>
+<p>Byte-position atoms score <em>negative</em> on English and on code &mdash; they rate
+look-alikes as more related than true relatives. n-grams are positive on all four domains,
+and gain most on Indic, where position-indexed atoms are hurt worst by the byte/character
+mismatch.</p>
+
+<h2 id="s5">5. Design choices, each with its measurement</h2>
+<h3>5.1 Where to spend the slot budget</h3>
+<p>Frequent n-grams carry most of the mass, so uniform hashing damages the features that
+matter most. Dedicating half the budget to the frequent head and hashing only the rare tail
+protects them. But the rank diagnostic predicts the <em>opposite</em>, because the frequent
+n-grams are mutually correlated and their private slots add few independent directions:</p>
+<table><thead><tr><th>B = 4096 allocation</th><th>rank</th><th>validation loss</th></tr></thead>
+<tbody><tr><td>uniform hashing (0% dedicated)</td><td>4096</td><td>3.1307</td></tr><tr class='hi'><td>half dedicated to frequent n-grams</td><td>3246</td><td>3.0552</td></tr></tbody></table>
+<div class="note">Training settles it in favour of collision-protection. <strong>Rank is a
+useful diagnostic, not a sufficient one</strong> &mdash; worth remembering before trusting
+any single proxy, including the one this report leans on most heavily.</div>
+<h3>5.2 n-gram widths</h3>
+<p>Separation between relatives and look-alikes peaks around widths 3&ndash;6 and barely
+improves beyond, while robustness to typos keeps falling. Widths of 4 and above leave 7% of
+tokens holding <em>only</em> the whole-token atom &mdash; a plain hash table with no
+generalisation, which is the thing a character-level scheme exists to avoid.</p>
+<h3>5.3 Identifier splitting</h3>
+<p>Code was the one domain where every surface encoder scored near zero. Splitting on
+camelCase and snake_case boundaries before extracting n-grams lifts its separation from
+0.080 to 0.275. It is deliberately a no-op on non-Latin text (see section 9).</p>
+<pre>getUserName  &rarr;  ['get', 'user', 'name']
+MAX_SIZE     &rarr;  ['max', '_', 'size']
+std::vector  &rarr;  ['std', ':', ':', 'vector']</pre>
+
+<h2 id="s6">6. Integrity</h2>
+<h3>6.1 Determinism</h3>
+<p>Python's builtin <code>hash()</code> is salted per process, so features hashed with it
+scramble when a checkpoint is reloaded in a fresh interpreter &mdash; silently, with no
+error. Measured here: builtin hash reproducible across processes =
+<strong>NO</strong>; blake2b with fixed salts =
+<strong>yes</strong>. The hash function
+and its salts are part of the model specification, alongside the tokenizer.</p>
+<h3>6.2 Collisions</h3>
+<p>Hashing is not a convenience, it is the compression mechanism. This vocabulary contains
+50,946 distinct n-grams; a collision-free dictionary would need
+9.78M parameters, <strong>more than the 1.57M embedding table it replaces</strong>.
+Collisions are the price of the saving. What can be eliminated is collisions that
+<em>matter</em>:</p>
+<table><thead><tr><th>slots B</th><th>hashes k</th><th>dedicated</th>
+<th>tokens with a duplicate signature</th><th>n-grams with a duplicate signature</th>
+</tr></thead><tbody><tr><td>2,048</td><td>1</td><td>0%</td><td>36</td><td>48,898</td></tr><tr><td>2,048</td><td>1</td><td>50%</td><td>45</td><td>48,898</td></tr><tr><td>2,048</td><td>2</td><td>0%</td><td>0</td><td>620</td></tr><tr class="hi"><td>2,048</td><td>2</td><td>50%</td><td>0</td><td>2,219</td></tr><tr><td>4,096</td><td>1</td><td>0%</td><td>17</td><td>46,850</td></tr><tr><td>4,096</td><td>1</td><td>50%</td><td>21</td><td>46,850</td></tr><tr><td>4,096</td><td>2</td><td>0%</td><td>0</td><td>161</td></tr><tr class="hi"><td>4,096</td><td>2</td><td>50%</td><td>0</td><td>578</td></tr><tr><td>8,192</td><td>1</td><td>0%</td><td>5</td><td>42,772</td></tr><tr><td>8,192</td><td>1</td><td>50%</td><td>7</td><td>42,754</td></tr><tr><td>8,192</td><td>2</td><td>0%</td><td>0</td><td>36</td></tr><tr class="hi"><td>8,192</td><td>2</td><td>50%</td><td>0</td><td>140</td></tr></tbody></table>
+<p>Two hashes give <strong>zero</strong> token-level ambiguity at every budget tested,
+because a token's identity becomes a <em>set</em> of slots rather than one slot.</p>
+<h3>6.3 The fast path is exact</h3>
+<p>Logits can be computed by building the matrix (training, where the cost amortises over a
+batch) or by reassociation (decoding, where it does not). They must agree, and they do:</p>
+<table><thead><tr><th>features</th><th>max relative error</th><th>top-10 identical</th>
+<th>rank-1 correction</th></tr></thead><tbody><tr><td>n-gram (no z-norm)</td><td>6.2e-07</td><td>yes</td><td>not needed</td></tr><tr><td>byte-position (z-normed)</td><td>5.9e-07</td><td>yes</td><td>required</td></tr></tbody></table>
+<p>The last column is a hazard specific to z-normalised features: z-normalising a
+<em>sparse</em> vector makes it dense, so the reassociated form needs a rank-1 correction.
+Omitting it is nearly invisible &mdash; softmax absorbs an almost-constant shift &mdash; but
+leaves a residual correlated <em>r</em> &asymp; 0.99 with token length, a silent bias by
+spelling length. n-gram features normalise by <code>1/&radic;(atoms)</code> and never
+z-normalise, so the correction does not arise.</p>
+
+<h2 id="s7">7. Cost</h2>
+<p>Everything so far concerns quality per stored parameter. A scheme that saved memory by
+spending more compute per token would be a poor trade at inference time, so this section
+measures the compute directly &mdash; and finds the sparsity makes the tied head cheaper,
+not dearer, than the ordinary one it replaces.</p>
+<p>Because the features are sparse, <code>&langle;h, f&middot;W&rangle = f&middot;(W h)</code>.
+Compute <code>u = W h</code> once for the whole vocabulary, then each logit is a handful of
+gathered additions instead of a <code>d_model</code>-length dot product.</p>
+<h3>7.1 Output layer, per token, at V = 131,072 and d_model = 4096</h3>
+<table><thead><tr><th>slots B</th><th>MACs, stored head</th><th>MACs, generated head</th>
+<th>ratio</th><th>weights read, stored</th><th>generated</th></tr></thead>
+<tbody><tr><td>4,096</td><td>537M</td><td>20.3M</td><td>26.4&times;</td><td>1074 MB</td><td>48 MB</td></tr><tr class="hi"><td>8,192</td><td>537M</td><td>37.1M</td><td>14.5&times;</td><td>1074 MB</td><td>81 MB</td></tr><tr><td>32,768</td><td>537M</td><td>137.8M</td><td>3.9&times;</td><td>1074 MB</td><td>283 MB</td></tr><tr><td>65,536</td><td>537M</td><td>272.0M</td><td>2.0&times;</td><td>1074 MB</td><td>551 MB</td></tr></tbody></table>
+<p>Stored output-matrix parameters are <strong>zero</strong> in every row. Larger budgets buy
+expressiveness and sell speed, which is the trade section 8 resolves empirically.</p>
+<h3>7.2 Measured batch-1 decode</h3>
+<table><thead><tr><th>slots B</th><th>stored head</th><th>generated head</th>
+<th>speedup</th></tr></thead><tbody><tr><td>8,192</td><td>87.6 ms</td><td>13.6 ms</td><td>6.4&times;</td></tr><tr><td>32,768</td><td>87.6 ms</td><td>28.0 ms</td><td>3.1&times;</td></tr></tbody></table>
+<div class="note w">Treat the analytic ratios as the figure and wall-clock as indicative.
+Repeating this benchmark on the same two-core machine produced 5.1&times;, 8.2&times;,
+6.0&times; and 6.4&times; at B = 8192 purely from background load &mdash; a 1.6&times; spread
+across identical runs of identical code. Measured speedup also trails analytic
+because the gather is memory-bound rather than arithmetic-bound.</div>
+<h3>7.3 Training overhead</h3>
+<p>The only recurring cost is rebuilding the embedding matrix each step, which amortises
+over every token in the batch:</p>
+<table><thead><tr><th>V</th><th>d_model</th><th>tokens per step</th>
+<th>overhead</th></tr></thead><tbody><tr><td>8,192</td><td>192</td><td>2,304</td><td>1.175%</td></tr><tr><td>50,272</td><td>768</td><td>32,768</td><td>0.083%</td></tr><tr><td>131,072</td><td>4,096</td><td>524,288</td><td>0.005%</td></tr></tbody></table>
+<p>Building the feature table is a one-off: 0.5 s at
+V = 8,192, extrapolating to about 9 s at
+V = 131,072. Featurising a string never seen before costs
+78 microseconds, so novel text at inference is free.</p>
+
+<h2 id="s8">8. Controlled training comparison</h2>
+<p>Sections 3 to 7 are all proxies: slot utilisation, matrix rank, similarity structure,
+multiply-accumulate counts. None of them is validation loss. This section trains the arms
+against each other with everything but the input/output pathway held fixed &mdash; same body,
+same data, same batch order, same schedule, two seeds each.</p>
+<p>Seven configurations, two seeds each, 800 steps. Identical transformer body, identical
+data, identical batch order (same seed &rArr; same sampling), identical schedule. Only the
+input and output pathway differs.</p>
+<table><thead><tr><th>configuration</th><th>input params</th><th>output params</th>
+<th>i/o total</th><th>validation loss</th><th>&Delta;</th><th>perplexity</th></tr></thead>
+<tbody><tr><td>BPE table, untied</td><td>1,572,864</td><td>1,572,864</td><td>3,145,728</td><td>2.7752 &plusmn; 0.0158</td><td>-0.201</td><td>16.0</td></tr><tr><td>Byte-position codec, untied</td><td>786,432</td><td>1,572,864</td><td>2,359,296</td><td>2.9121 &plusmn; 0.0057</td><td>-0.064</td><td>18.4</td></tr><tr><td>Character n-grams, tied (B=8192)</td><td>1,572,864</td><td>8,193</td><td>1,581,057</td><td>2.9936 &plusmn; 0.0063</td><td>+0.018</td><td>20.0</td></tr><tr><td>BPE table, tied</td><td>1,572,864</td><td>0</td><td>1,572,864</td><td>2.9760 &plusmn; 0.0264</td><td>&mdash;</td><td>19.6</td></tr><tr class="hi"><td>Character n-grams, tied (B=4096)</td><td>786,432</td><td>8,193</td><td>794,625</td><td>3.0552 &plusmn; 0.0080</td><td>+0.079</td><td>21.2</td></tr><tr><td>Byte-position codec, tied</td><td>786,432</td><td>8,193</td><td>794,625</td><td>3.2467 &plusmn; 0.0010</td><td>+0.271</td><td>25.7</td></tr><tr><td>Character n-grams, tied (B=2048)</td><td>393,216</td><td>8,193</td><td>401,409</td><td>3.2085 &plusmn; 0.0158</td><td>+0.233</td><td>24.7</td></tr></tbody></table>
+<svg viewBox="0 0 680 360" class="chart" role="img"><line x1="62" y1="308.0" x2="654" y2="308.0" stroke="var(--grid)"/><text x="54" y="312.0" text-anchor="end" class="tk">2.72</text><line x1="62" y1="235.5" x2="654" y2="235.5" stroke="var(--grid)"/><text x="54" y="239.5" text-anchor="end" class="tk">2.86</text><line x1="62" y1="163.0" x2="654" y2="163.0" stroke="var(--grid)"/><text x="54" y="167.0" text-anchor="end" class="tk">3.01</text><line x1="62" y1="90.5" x2="654" y2="90.5" stroke="var(--grid)"/><text x="54" y="94.5" text-anchor="end" class="tk">3.16</text><line x1="62" y1="18.0" x2="654" y2="18.0" stroke="var(--grid)"/><text x="54" y="22.0" text-anchor="end" class="tk">3.31</text><text x="62.0" y="328" text-anchor="middle" class="tk">0.0M</text><text x="259.3" y="328" text-anchor="middle" class="tk">1.2M</text><text x="456.7" y="328" text-anchor="middle" class="tk">2.3M</text><text x="654.0" y="328" text-anchor="middle" class="tk">3.5M</text><path d="M129.4,66.1 L195.5,141.3 L327.7,171.5" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.65"/><circle cx="590.6" cy="278.6" r="6" fill="#9ca3af"/><text x="579.6" y="282.6" text-anchor="end" class="lg">BPE table, untied</text><circle cx="458.4" cy="211.5" r="6" fill="#d97706"/><text x="447.4" y="215.5" text-anchor="end" class="lg">Byte-position codec, untied</text><circle cx="327.7" cy="171.5" r="6" fill="#1d4ed8"/><text x="338.7" y="175.5" text-anchor="start" class="lg">Character n-grams, tied (B=8192)</text><circle cx="326.3" cy="180.1" r="6" fill="#6b7280"/><text x="337.3" y="184.1" text-anchor="start" class="lg">BPE table, tied</text><circle cx="195.5" cy="141.3" r="6" fill="#3b82f6"/><text x="206.5" y="145.3" text-anchor="start" class="lg">Character n-grams, tied (B=4096)</text><circle cx="195.5" cy="47.4" r="6" fill="#f59e0b"/><text x="206.5" y="51.4" text-anchor="start" class="lg">Byte-position codec, tied</text><circle cx="129.4" cy="66.1" r="6" fill="#93c5fd"/><text x="140.4" y="70.1" text-anchor="start" class="lg">Character n-grams, tied (B=2048)</text><text x="371.0" y="350" text-anchor="middle" class="ax">input + output trainable parameters &nbsp;(down-left is better)</text><text x="13" y="180.0" transform="rotate(-90 13 180.0)" text-anchor="middle" class="ax">validation loss</text></svg>
+<h3>8.1 The comparisons that control for parameter count</h3>
+<table><thead><tr><th>i/o params</th><th>configuration A</th><th>loss</th>
+<th>configuration B</th><th>loss</th><th>difference</th></tr></thead>
+<tbody><tr><td>794,625</td><td>Byte-position codec, tied</td><td>3.2467</td><td>Character n-grams, tied (B=4096)</td><td>3.0552</td><td>+0.1915 &nbsp;<span class='pos'>n-grams better</span></td></tr><tr><td>1,572,864</td><td>BPE table, tied</td><td>2.9760</td><td>Character n-grams, tied (B=8192)</td><td>2.9936</td><td>-0.0176 &nbsp;<span class='neg'>n-grams worse</span> (within one seed-sigma &mdash; effectively a tie)</td></tr></tbody></table>
+<p>The first row is the load-bearing result: same parameter count, same everything, features
+swapped. The second shows a generated output matrix over n-gram features matching a full
+stored-and-tied embedding table at equal size.</p>
+<svg viewBox="0 0 680 350" class="chart" role="img"><line x1="56" y1="306.0" x2="448" y2="306.0" stroke="var(--grid)"/><text x="48" y="310.0" text-anchor="end" class="tk">2.73</text><line x1="56" y1="233.0" x2="448" y2="233.0" stroke="var(--grid)"/><text x="48" y="237.0" text-anchor="end" class="tk">3.38</text><line x1="56" y1="160.0" x2="448" y2="160.0" stroke="var(--grid)"/><text x="48" y="164.0" text-anchor="end" class="tk">4.03</text><line x1="56" y1="87.0" x2="448" y2="87.0" stroke="var(--grid)"/><text x="48" y="91.0" text-anchor="end" class="tk">4.69</text><line x1="56" y1="14.0" x2="448" y2="14.0" stroke="var(--grid)"/><text x="48" y="18.0" text-anchor="end" class="tk">5.34</text><text x="56.0" y="326" text-anchor="middle" class="tk">100</text><text x="154.0" y="326" text-anchor="middle" class="tk">274</text><text x="252.0" y="326" text-anchor="middle" class="tk">449</text><text x="350.0" y="326" text-anchor="middle" class="tk">624</text><text x="448.0" y="326" text-anchor="middle" class="tk">799</text><path d="M56.0,42.0 L112.1,227.3 L168.2,239.4 L224.2,260.7 L280.3,269.8 L336.4,276.6 L392.5,263.7 L448.0,300.4" fill="none" stroke="#9ca3af" stroke-width="2"/><line x1="458" y1="26" x2="478" y2="26" stroke="#9ca3af" stroke-width="2"/><text x="484" y="30" class="lg">BPE table, untied</text><path d="M56.0,184.4 L112.1,264.4 L168.2,249.2 L224.2,259.7 L280.3,261.8 L336.4,267.2 L392.5,250.2 L448.0,284.2" fill="none" stroke="#d97706" stroke-width="2"/><line x1="458" y1="45" x2="478" y2="45" stroke="#d97706" stroke-width="2"/><text x="484" y="49" class="lg">Byte-position codec, untied</text><path d="M56.0,19.6 L112.1,171.5 L168.2,212.2 L224.2,241.5 L280.3,247.8 L336.4,256.9 L392.5,240.1 L448.0,277.7" fill="none" stroke="#6b7280" stroke-width="2"/><line x1="458" y1="64" x2="478" y2="64" stroke="#6b7280" stroke-width="2"/><text x="484" y="68" class="lg">BPE table, tied</text><path d="M56.0,152.6 L112.1,223.9 L168.2,204.7 L224.2,220.4 L280.3,224.2 L336.4,226.3 L392.5,210.1 L448.0,243.9" fill="none" stroke="#f59e0b" stroke-width="2"/><line x1="458" y1="83" x2="478" y2="83" stroke="#f59e0b" stroke-width="2"/><text x="484" y="87" class="lg">Byte-position codec, tied</text><path d="M56.0,37.6 L112.1,189.6 L168.2,194.8 L224.2,221.6 L280.3,226.7 L336.4,232.1 L392.5,213.4 L448.0,250.5" fill="none" stroke="#93c5fd" stroke-width="3"/><line x1="458" y1="102" x2="478" y2="102" stroke="#93c5fd" stroke-width="3"/><text x="484" y="106" class="lg">Character n-grams, tied (B=2048)</text><path d="M56.0,59.4 L112.1,203.6 L168.2,207.1 L224.2,232.4 L280.3,238.3 L336.4,245.4 L392.5,229.3 L448.0,268.3" fill="none" stroke="#3b82f6" stroke-width="3"/><line x1="458" y1="121" x2="478" y2="121" stroke="#3b82f6" stroke-width="3"/><text x="484" y="125" class="lg">Character n-grams, tied (B=4096)</text><path d="M56.0,59.6 L112.1,205.6 L168.2,211.5 L224.2,236.2 L280.3,244.3 L336.4,251.6 L392.5,236.8 L448.0,275.2" fill="none" stroke="#1d4ed8" stroke-width="3"/><line x1="458" y1="140" x2="478" y2="140" stroke="#1d4ed8" stroke-width="3"/><text x="484" y="144" class="lg">Character n-grams, tied (B=8192)</text><text x="252.0" y="342" text-anchor="middle" class="ax">training step</text><text x="13" y="175.0" transform="rotate(-90 13 175.0)" text-anchor="middle" class="ax">validation loss (nats/token)</text></svg>
+
+<h2 id="s9">9. Three bugs worth documenting</h2>
+<p>All three fail silently, which is what makes them worth writing down.</p>
+<h3>9.1 Randomised hashing</h3>
+<p>Covered in section 6. A model trained with one process's hash salt is meaningless when
+reloaded under another. Fixed by using blake2b with explicit salts.</p>
+<h3>9.2 Identifier splitting shredded Indic scripts</h3>
+<p>The first splitting regex treated every non-ASCII character as its own piece, so
+Devanagari text was cut one character per piece and all morphological structure was lost.
+Measured effect on Hindi separation: <strong>+0.547 &rarr; &minus;0.001</strong>. An
+English-only test suite could not have caught it. Fixed by giving non-ASCII runs their own
+branch, with a regression test.</p>
+<h3>9.3 A leaking validation split</h3>
+<p>Because parts of the corpus are generated from a bounded template set, holding out the
+tail of a single corpus produced near-duplicate validation text: training loss 2.87 against
+validation 6.01. Train and validation corpora are now generated independently, with
+different random streams and disjoint real-text slices. Residual overlap, measured by
+sampling validation windows and searching for them verbatim in training: 14.0% of 60-character
+windows, 3.0% at 120, <strong>0.0% at 300</strong>. Short spans still recur, which is
+unavoidable when generators share stems; no long passage is duplicated.</p>
+
+<h2 id="s10">10. Limits</h2>
+<ul>
+<li><strong>Part of the corpus is synthetic.</strong> The English portion is real text; the
+Indic, code and mathematics portions are composed from real stems, suffixes and templates by
+a small grammar, and are not fluent. Byte-to-character ratios, morphological sharing,
+post-tokenisation length distributions and Unicode combining behaviour are faithful, which
+supports the capacity, collision and truncation measurements. It does <em>not</em> support a
+claim about multilingual quality.</li>
+<li><strong>Scale.</strong> Models are roughly 2.6M parameters trained for 800 steps. The
+capacity and cost analyses are analytic and scale-free; the loss comparison is not.</li>
+<li><strong>Validation is easier than training here</strong>, because the smaller synthetic
+validation corpus is more self-similar. Absolute losses are not comparable to other work.
+Every configuration sees the identical validation set, so the ranking is valid.</li>
+<li><strong>The similarity probe pairs are small and hand-built</strong> &mdash; five or six
+per domain. Enough to catch a scheme that is actively broken; not enough to certify a 0.05
+difference.</li>
+<li><strong>Hashing gives up exact invertibility</strong> of the embedding back to its
+spelling. Little is lost in practice: that property survives only in untrained networks,
+since training reshapes the projection and destroys the isometry it depends on.</li>
+<li><strong>One ablation not run.</strong> No configuration here carries a low-rank per-token
+residual, which is known to recover most of the cost of a generated output matrix. It should
+help every tied arm; whether it narrows or widens the gap between feature schemes is
+untested.</li>
+<li><strong>Two seeds, one learning rate.</strong> No per-configuration learning-rate sweep.
+Seed spread is small (&le; 0.026 nats) relative to the effects reported.</li>
+</ul>
+
+<h2>Reproducing</h2>
+<pre>pip install -r requirements.txt
+python experiments/x0_build_data.py         # corpus + BPE cache (skipped if data/ present)
+python tests/test_ngfeat.py                 # 22 tests
+python experiments/x1_features.py           # capacity
+python experiments/x2_domains.py            # four domains
+python experiments/x3_integrity.py          # determinism, collisions, exactness
+python experiments/x4_cost.py               # cost
+python experiments/x5_train.py --all --seeds 2 --steps 800 --split-identifiers
+python experiments/x6_report.py             # this document</pre>
+<p>Everything runs on CPU. The real-text corpus downloads on first use.</p>
+
+<footer>Generated by <code>experiments/x6_report.py</code> from the JSON files in
+<code>results/</code>. Byte-position reference implementation follows
+github.com/theschoolofai/kronecker-embeddings.</footer>
+</main></body></html>

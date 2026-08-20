@@ -1,0 +1,183 @@
+{
+  "V": 8192,
+  "schemes": [
+    {
+      "name": "bytepos_dp8",
+      "B": 2048,
+      "V": 8192,
+      "used_slots": 788,
+      "slot_utilisation": 0.384765625,
+      "atoms_per_token": 5.2198486328125,
+      "nnz": 42761,
+      "rank": 775,
+      "fit_residual": 0.9515227311065669
+    },
+    {
+      "name": "bytepos_dp16",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 982,
+      "slot_utilisation": 0.23974609375,
+      "atoms_per_token": 5.5701904296875,
+      "nnz": 45631,
+      "rank": 943,
+      "fit_residual": 0.9406846949496415
+    },
+    {
+      "name": "bytepos_dp32",
+      "B": 8192,
+      "V": 8192,
+      "used_slots": 982,
+      "slot_utilisation": 0.119873046875,
+      "atoms_per_token": 5.5701904296875,
+      "nnz": 45631,
+      "rank": 943,
+      "fit_residual": 0.9406846949496415
+    },
+    {
+      "name": "ngram3-6_B1024_k2",
+      "B": 1024,
+      "V": 8192,
+      "used_slots": 1024,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 28.077392578125,
+      "nnz": 230010,
+      "rank": 869,
+      "fit_residual": 0.945473901510507
+    },
+    {
+      "name": "ngram3-6_B2048_k2",
+      "B": 2048,
+      "V": 8192,
+      "used_slots": 2048,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 27.6844482421875,
+      "nnz": 226791,
+      "rank": 1742,
+      "fit_residual": 0.8873294290312927
+    },
+    {
+      "name": "ngram3-6_B4096_k2",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 4096,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 27.079833984375,
+      "nnz": 221838,
+      "rank": 3246,
+      "fit_residual": 0.7770197974472722
+    },
+    {
+      "name": "ngram3-6_B8192_k2",
+      "B": 8192,
+      "V": 8192,
+      "used_slots": 8192,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 25.550537109375,
+      "nnz": 209310,
+      "rank": 6394,
+      "fit_residual": 0.4684895109551547
+    },
+    {
+      "name": "ngram3-6_B4096_k1",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 4096,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 15.5135498046875,
+      "nnz": 127087,
+      "rank": 4096,
+      "fit_residual": 0.7071067811865476,
+      "dedicated_frac": 0.0,
+      "k": 1
+    },
+    {
+      "name": "ngram3-6_B4096_k2",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 4096,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 30.947509765625,
+      "nnz": 253522,
+      "rank": 4096,
+      "fit_residual": 0.7071067811865476,
+      "dedicated_frac": 0.0,
+      "k": 2
+    },
+    {
+      "name": "ngram3-6_B4096_k1",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 4096,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 15.5067138671875,
+      "nnz": 127031,
+      "rank": 3246,
+      "fit_residual": 0.7770197974472722,
+      "dedicated_frac": 0.5,
+      "k": 1
+    },
+    {
+      "name": "ngram3-6_B4096_k2",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 4096,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 27.079833984375,
+      "nnz": 221838,
+      "rank": 3246,
+      "fit_residual": 0.7770197974472722,
+      "dedicated_frac": 0.5,
+      "k": 2
+    },
+    {
+      "name": "ngram3-6_B4096_k2",
+      "B": 4096,
+      "V": 8192,
+      "used_slots": 4096,
+      "slot_utilisation": 1.0,
+      "atoms_per_token": 25.068359375,
+      "nnz": 205360,
+      "rank": 2532,
+      "fit_residual": 0.8312147548918991,
+      "dedicated_frac": 0.9,
+      "k": 2
+    }
+  ],
+  "occupancy_pos16": [
+    8192,
+    7936,
+    7509,
+    6462,
+    5052,
+    3723,
+    2573,
+    1738,
+    1149,
+    606,
+    343,
+    199,
+    90,
+    33,
+    17,
+    9
+  ],
+  "d_model_independence": [
+    {
+      "d_model": 32,
+      "residual": 0.7757070167184221
+    },
+    {
+      "d_model": 64,
+      "residual": 0.7786074827713775
+    },
+    {
+      "d_model": 128,
+      "residual": 0.7769498515356117
+    },
+    {
+      "d_model": 256,
+      "residual": 0.7773601807735284
+    }
+  ]
+}

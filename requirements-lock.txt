@@ -1,0 +1,12 @@
+# Exact versions this study's recorded results were produced with.
+#
+# requirements.txt gives the loose bounds the code actually needs; this file pins what
+# was used, because training losses are not bitwise reproducible across PyTorch
+# versions even with fixed seeds. Structural results (slot counts, ranks, collision
+# counts, dense/reassociated equivalence) ARE version-independent and are checked
+# exactly by verify.py.
+#
+# Recorded on: Linux x86_64, CPU only, 2 threads, Python 3.11.
+torch==2.13.0
+numpy==2.4.4
+tokenizers==0.23.1

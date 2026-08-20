@@ -1,0 +1,55 @@
+==============================================================================
+X2-A  Bytes vs characters: the truncation problem the paper cannot see
+==============================================================================
+
+  domain       chars  bytes  B/char   chars in a 32-BYTE window
+  --------------------------------------------------------------
+  English         37     37    1.00                       32.0
+  Hindi           33     99    3.00                       10.7
+  Kannada         30     90    3.00                       10.7
+  Tamil           31     93    3.00                       10.7
+  Code            45     45    1.00                       32.0
+  Math/Sci        40     40    1.00                       32.0
+
+  Words already truncated at the paper's production d_p = 32:
+    Tamil     'புத்தகங்கள்'            11 chars =  33 bytes
+
+==============================================================================
+X2-B  Do the features rank relatives above look-alikes?
+==============================================================================
+      (negative separation = the scheme has it BACKWARDS)
+
+  domain         scheme                       relatives lookalikes     sep
+  ------------------------------------------------------------------------
+  English        byte-position (paper)            0.633      0.637  -0.004
+                 n-gram 2-3                       0.587      0.394   0.193
+                 n-gram 3-6                       0.452      0.149   0.303
+                 n-gram 3-6 + ident-split         0.511      0.149   0.361
+
+  Hindi          byte-position (paper)            0.868      0.719   0.148
+                 n-gram 2-3                       0.654      0.273   0.381
+                 n-gram 3-6                       0.547      0.000   0.547
+                 n-gram 3-6 + ident-split         0.547      0.000   0.547
+
+  Kannada/Tamil  byte-position (paper)            0.767      0.646   0.121
+                 n-gram 2-3                       0.571      0.342   0.229
+                 n-gram 3-6                       0.436      0.043   0.393
+                 n-gram 3-6 + ident-split         0.436      0.043   0.393
+
+  Code           byte-position (paper)            0.497      0.613  -0.117
+                 n-gram 2-3                       0.436      0.441  -0.005
+                 n-gram 3-6                       0.295      0.215   0.080
+                 n-gram 3-6 + ident-split         0.490      0.215   0.275
+
+  Math/Sci       byte-position (paper)            0.805      0.641   0.164
+                 n-gram 2-3                       0.699      0.489   0.210
+                 n-gram 3-6                       0.644      0.269   0.375
+                 n-gram 3-6 + ident-split         0.644      0.282   0.362
+
+  Identifier splitting is what rescues code:
+    getUserName    -> ['get', 'user', 'name']
+    MAX_SIZE       -> ['max', '_', 'size']
+    HTTPServer     -> ['http', 'server']
+    std::vector    -> ['std', ':', ':', 'vector']
+
+wrote /home/claude/verify/results/x2_domains.json

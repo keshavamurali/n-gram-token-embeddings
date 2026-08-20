@@ -1,0 +1,45 @@
+==============================================================================
+[A] ONE-TIME build of the feature table
+==============================================================================
+  8,192 tokens, 221,838 nonzeros (27.1 slots/token)
+  wall time 0.53 s  ->  extrapolated to V=131,072: 8.5 s
+  Happens once per run, or cache to disk. Not a recurring cost.
+
+==============================================================================
+[B] PER TRAINING STEP -- rebuilding E = F @ W^T
+==============================================================================
+
+          V d_model      B  tok/step     build E        logits  overhead
+  ------------------------------------------------------------------------
+      8,192     192   4096     2,304       42.6M       3623.9M    1.18%
+     50,272     768   8192    32,768     1045.5M    1265136.3M    0.08%
+    131,072    4096  32768   524,288    14538.4M  281474976.7M    0.01%
+  -> E is built once per step and amortised over the whole batch, so the
+     overhead falls as the batch grows. The paper reports 1.2% for its scheme.
+
+==============================================================================
+[C] BATCH-1 DECODE -- and the expressiveness/speed trade
+==============================================================================
+
+         B   std MACs   ours MACs  MAC ratio   std MB  ours MB
+  --------------------------------------------------------------
+      4096       537M       20.3M      26.4x    1074      48
+      8192       537M       37.1M      14.5x    1074      81
+     32768       537M      137.8M       3.9x    1074     283
+     65536       537M      272.0M       2.0x    1074     551
+
+  MEASURED wall-clock at V=131,072, d_model=4096:
+    B=  8192   standard   87.63 ms   ours   13.62 ms     6.4x
+    B= 32768   standard   87.63 ms   ours   28.03 ms     3.1x
+
+  Richer features (bigger B) cost speedup. That is the trade the training
+  sweep in X5 has to resolve -- it cannot be settled analytically.
+
+==============================================================================
+[D] Featurising a never-before-seen string at inference
+==============================================================================
+  78 microseconds per string. Negligible.
+  slots for 'kronekticus': 73
+  slots for 'ಬೆಂಗಳೂರು'     : 54
+
+wrote /home/claude/verify/results/x4_cost.json

@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ngfeat"
+version = "0.3.0"
+description = "Character n-gram features for tied Kronecker-style embeddings"
+requires-python = ">=3.9"
+dependencies = ["torch>=2.0", "numpy>=1.24", "tokenizers>=0.15"]
+
+[tool.setuptools.packages.find]
+include = ["ngfeat*"]

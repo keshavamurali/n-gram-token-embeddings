@@ -1,0 +1,43 @@
+==============================================================================
+X1  Feature-space capacity
+==============================================================================
+  vocabulary V = 8192;  a free embedding table has rank 8192, residual 0.000
+
+  scheme                              B   used   rank   resid  atoms/tok
+  ------------------------------------------------------------------------
+  byte-position pos_dim=8          2048    788    775   0.952        5.2
+  byte-position pos_dim=16         4096    982    943   0.941        5.6
+  byte-position pos_dim=32         8192    982    943   0.941        5.6
+
+  n-gram 3-6 k=2 half-dedicated    1024   1024    869   0.945       28.1
+  n-gram 3-6 k=2 half-dedicated    2048   2048   1742   0.887       27.7
+  n-gram 3-6 k=2 half-dedicated    4096   4096   3246   0.777       27.1
+  n-gram 3-6 k=2 half-dedicated    8192   8192   6394   0.468       25.6
+
+  B=4096 dedicated=0% k=1          4096   4096   4096   0.707       15.5
+  B=4096 dedicated=0% k=2          4096   4096   4096   0.707       30.9
+  B=4096 dedicated=50% k=1         4096   4096   3246   0.777       15.5
+  B=4096 dedicated=50% k=2         4096   4096   3246   0.777       27.1
+  B=4096 dedicated=90% k=2         4096   4096   2532   0.831       25.1
+
+  Note pos_dim 16 -> 32 changes NOTHING: doubling the codec's nominal size
+  adds no usable capacity, because no token is longer than 16 bytes.
+
+  vocabulary entries reaching each byte position (pos_dim=16):
+    [8192, 7936, 7509, 6462, 5052, 3723, 2573, 1738, 1149, 606, 343, 199, 90, 33, 17, 9]
+  -> the tail positions are used by a handful of tokens, so those rows of
+     W_proj receive almost no gradient. That is the wasted capacity.
+
+==============================================================================
+Does the right B depend on d_model?  (it does not)
+==============================================================================
+    d_model   measured residual
+         32              0.7757
+         64              0.7786
+        128              0.7769
+        256              0.7774
+  -> identical across a 8x change in d_model. Expressiveness depends on
+     rank(K) <= min(B, V), so B is chosen against the VOCABULARY.
+     (The paper's Section 7 asks whether D must grow with d_model. Wrong axis.)
+
+wrote /home/claude/verify/results/x1_features.json

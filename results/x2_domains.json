@@ -1,0 +1,196 @@
+{
+  "structural": [
+    {
+      "domain": "English",
+      "chars": 37,
+      "bytes": 37,
+      "ratio": 1.0,
+      "chars_in_32_bytes": 32.0
+    },
+    {
+      "domain": "Hindi",
+      "chars": 33,
+      "bytes": 99,
+      "ratio": 3.0,
+      "chars_in_32_bytes": 10.666666666666666
+    },
+    {
+      "domain": "Kannada",
+      "chars": 30,
+      "bytes": 90,
+      "ratio": 3.0,
+      "chars_in_32_bytes": 10.666666666666666
+    },
+    {
+      "domain": "Tamil",
+      "chars": 31,
+      "bytes": 93,
+      "ratio": 3.0,
+      "chars_in_32_bytes": 10.666666666666666
+    },
+    {
+      "domain": "Code",
+      "chars": 45,
+      "bytes": 45,
+      "ratio": 1.0,
+      "chars_in_32_bytes": 32.0
+    },
+    {
+      "domain": "Math/Sci",
+      "chars": 40,
+      "bytes": 40,
+      "ratio": 1.0,
+      "chars_in_32_bytes": 32.0
+    }
+  ],
+  "truncated": [
+    {
+      "domain": "Tamil",
+      "word": "\u0baa\u0bc1\u0ba4\u0bcd\u0ba4\u0b95\u0b99\u0bcd\u0b95\u0bb3\u0bcd",
+      "chars": 11,
+      "bytes": 33
+    }
+  ],
+  "behavioural": [
+    {
+      "domain": "English",
+      "scheme": "byte-position (paper)",
+      "relatives": 0.6331296916258253,
+      "lookalikes": 0.6373015873015873,
+      "separation": -0.0041718956757619274
+    },
+    {
+      "domain": "English",
+      "scheme": "n-gram 2-3",
+      "relatives": 0.5874263469477927,
+      "lookalikes": 0.39444444444444443,
+      "separation": 0.1929819025033483
+    },
+    {
+      "domain": "English",
+      "scheme": "n-gram 3-6",
+      "relatives": 0.45197204541525615,
+      "lookalikes": 0.14903381642512079,
+      "separation": 0.30293822899013534
+    },
+    {
+      "domain": "English",
+      "scheme": "n-gram 3-6 + ident-split",
+      "relatives": 0.5105138139577986,
+      "lookalikes": 0.14903381642512079,
+      "separation": 0.3614799975326778
+    },
+    {
+      "domain": "Hindi",
+      "scheme": "byte-position (paper)",
+      "relatives": 0.8676292175339129,
+      "lookalikes": 0.7193594015749741,
+      "separation": 0.14826981595893873
+    },
+    {
+      "domain": "Hindi",
+      "scheme": "n-gram 2-3",
+      "relatives": 0.6539707816745199,
+      "lookalikes": 0.27320508075688776,
+      "separation": 0.3807657009176322
+    },
+    {
+      "domain": "Hindi",
+      "scheme": "n-gram 3-6",
+      "relatives": 0.5472427283050462,
+      "lookalikes": 0.0,
+      "separation": 0.5472427283050462
+    },
+    {
+      "domain": "Hindi",
+      "scheme": "n-gram 3-6 + ident-split",
+      "relatives": 0.5472427283050462,
+      "lookalikes": 0.0,
+      "separation": 0.5472427283050462
+    },
+    {
+      "domain": "Kannada/Tamil",
+      "scheme": "byte-position (paper)",
+      "relatives": 0.7672583013932335,
+      "lookalikes": 0.6460593013563897,
+      "separation": 0.12119900003684381
+    },
+    {
+      "domain": "Kannada/Tamil",
+      "scheme": "n-gram 2-3",
+      "relatives": 0.5707748354208979,
+      "lookalikes": 0.3415212882298613,
+      "separation": 0.22925354719103663
+    },
+    {
+      "domain": "Kannada/Tamil",
+      "scheme": "n-gram 3-6",
+      "relatives": 0.43617470523497437,
+      "lookalikes": 0.043033148291193514,
+      "separation": 0.39314155694378083
+    },
+    {
+      "domain": "Kannada/Tamil",
+      "scheme": "n-gram 3-6 + ident-split",
+      "relatives": 0.43617470523497437,
+      "lookalikes": 0.043033148291193514,
+      "separation": 0.39314155694378083
+    },
+    {
+      "domain": "Code",
+      "scheme": "byte-position (paper)",
+      "relatives": 0.4966959729253922,
+      "lookalikes": 0.61343233849385,
+      "separation": -0.11673636556845784
+    },
+    {
+      "domain": "Code",
+      "scheme": "n-gram 2-3",
+      "relatives": 0.43580544265417737,
+      "lookalikes": 0.4407637211517584,
+      "separation": -0.004958278497581015
+    },
+    {
+      "domain": "Code",
+      "scheme": "n-gram 3-6",
+      "relatives": 0.29522711320060546,
+      "lookalikes": 0.2147904433314648,
+      "separation": 0.08043666986914066
+    },
+    {
+      "domain": "Code",
+      "scheme": "n-gram 3-6 + ident-split",
+      "relatives": 0.48979536317797767,
+      "lookalikes": 0.2147904433314648,
+      "separation": 0.2750049198465129
+    },
+    {
+      "domain": "Math/Sci",
+      "scheme": "byte-position (paper)",
+      "relatives": 0.8051963003023673,
+      "lookalikes": 0.641068360252296,
+      "separation": 0.16412794005007136
+    },
+    {
+      "domain": "Math/Sci",
+      "scheme": "n-gram 2-3",
+      "relatives": 0.6994140759010412,
+      "lookalikes": 0.4894427190999916,
+      "separation": 0.2099713568010496
+    },
+    {
+      "domain": "Math/Sci",
+      "scheme": "n-gram 3-6",
+      "relatives": 0.6437612525306712,
+      "lookalikes": 0.2689777837115582,
+      "separation": 0.37478346881911295
+    },
+    {
+      "domain": "Math/Sci",
+      "scheme": "n-gram 3-6 + ident-split",
+      "relatives": 0.6437612525306712,
+      "lookalikes": 0.2817050564388309,
+      "separation": 0.36205619609184025
+    }
+  ]
+}

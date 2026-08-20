@@ -1,0 +1,30 @@
+running 22 tests
+
+/home/claude/v3/ngfeat/features.py:82: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:816.)
+  S = torch.sparse_coo_tensor(torch.stack([r, c]), v, (self.V, self.B), dtype=dtype)
+/home/claude/v3/ngfeat/features.py:83: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  return S.coalesce().to_sparse_csr()
+  ok  all six arms forward; tied heads store no output matrix
+  ok  omitting beta biases logits by byte length (r = 0.988)
+  ok  dense and reassociated logit paths agree (both featurisers)
+  ok  byte-position features DO carry a beta offset (z-norm densifies)
+  ok  E is (18, 64) == nn.Embedding.weight
+  ok  empty token: byte-position -> exact zero; n-gram -> distinct '<>' atom
+  ok  featuriser rebuilt from scratch is bit-identical
+  ok  rank-based residual 0.785 matches measured 0.779 (rank 230 < V 600)
+  ok  forward(ids) == embedding_matrix()[ids]
+  ok  gradient reaches W_proj through the output path
+  ok  different salts give different buckets (k>1 is meaningful)
+  ok  identifier splitting handles camelCase / SCREAMING_CASE
+  ok  identifier splitting leaves Indic scripts untouched
+  ok  output matrix calibrated to RMS 0.0200
+  ok  n-grams carry < > boundary markers
+  ok  n-gram slot use 100% vs byte-position 1%
+  ok  'run'/' run' share 3 n-grams but 0 byte-position atoms
+  ok  n-gram features need no z-norm rank-1 correction (beta == 0)
+  ok  partial UTF-8 codepoints survive losslessly (surrogateescape)
+  ok  sparse and dense feature views agree
+  ok  stable_hash is process-independent (builtin hash() is NOT)
+  ok  k=1 leaves 0 colliding tokens, k=2 leaves 0
+
+all 22 tests passed

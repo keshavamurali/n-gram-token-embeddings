@@ -1,0 +1,66 @@
+==============================================================================
+X3-A  Determinism -- and the bug you must not ship
+==============================================================================
+  builtin hash('the')     process 1:   -738351381779451948
+                          process 2:  -2601732861964319991   <-- DIFFERENT
+  stable_hash('the')      process 1:   6834963867258796590
+                          process 2:   6834963867258796590   SAME
+
+  featuriser rebuilt from scratch gives identical features: True
+
+==============================================================================
+X3-B  Collisions
+==============================================================================
+
+        B   k  dedicated  tokens w/ dup sig  n-grams w/ dup sig
+  --------------------------------------------------------------
+     2048   1         0%                 36              48,898
+     2048   1        50%                 45              48,898
+     2048   2         0%                  0                 620
+     2048   2        50%                  0               2,219
+     4096   1         0%                 17              46,850
+     4096   1        50%                 21              46,850
+     4096   2         0%                  0                 161
+     4096   2        50%                  0                 578
+     8192   1         0%                  5              42,772
+     8192   1        50%                  7              42,754
+     8192   2         0%                  0                  36
+     8192   2        50%                  0                 140
+
+  -> k=2 gives ZERO token-level ambiguity at every B tested.
+     n-gram-level collisions remain, and that is the price of compression:
+     a collision-free dictionary of all n-grams would cost MORE parameters
+     than the embedding table we are replacing.
+
+==============================================================================
+X3-C  The fast path is exact
+==============================================================================
+/home/claude/verify/ngfeat/features.py:82: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:816.)
+  S = torch.sparse_coo_tensor(torch.stack([r, c]), v, (self.V, self.B), dtype=dtype)
+/home/claude/verify/ngfeat/features.py:83: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  return S.coalesce().to_sparse_csr()
+/home/claude/verify/experiments/x3_integrity.py:105: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:822.)
+  rel = float((a - b).abs().max() / a.abs().max())
+  n-gram (no z-norm)         rel err 6.23e-07   top-10 identical True   needs beta fixup: False
+  byte-position (z-normed)   rel err 5.94e-07   top-10 identical True   needs beta fixup: True
+
+  Both exact. But note the last column: the paper's z-normalisation forces
+  a rank-1 correction that a naive sparse gather omits. Dropping it is nearly
+  invisible (softmax absorbs an almost-constant shift) yet leaves a residual
+  correlated ~0.99 with token length -- a silent bias by spelling length.
+  n-gram features avoid the whole hazard: no z-norm, no correction.
+
+==============================================================================
+X3-D  Tied vs untied parameter accounting
+==============================================================================
+
+  arm                        input    output  i/o total  vs bpe_tied
+  ------------------------------------------------------------------
+  bpe_tied               1,572,864         0  1,572,864        1.00x
+  bpe_untied             1,572,864 1,572,864  3,145,728        2.00x
+  bytepos_untied           786,432 1,572,864  2,359,296        1.50x
+  bytepos_tied             786,432     8,193    794,625        0.51x
+  ngram_tied               786,432     8,193    794,625        0.51x
+
+wrote /home/claude/verify/results/x3_integrity.json
